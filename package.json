@@ -1,0 +1,28 @@
+{
+  "name": "edu-platform",
+  "private": true,
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=20.18"
+  },
+  "scripts": {
+    "dev": "turbo run dev --filter=@edu/api --filter=@edu/web",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "eslint .",
+    "test": "turbo run test",
+    "test:e2e": "turbo run test:e2e",
+    "db:migrate": "pnpm --filter @edu/api prisma:migrate",
+    "db:seed": "pnpm --filter @edu/api db:seed",
+    "format": "prettier --write .",
+    "db:reset": "pnpm --filter @edu/api db:reset"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "eslint": "^9.39.0",
+    "prettier": "^3.5.3",
+    "turbo": "^2.5.4",
+    "typescript": "~5.8.3",
+    "typescript-eslint": "^8.40.0"
+  }
+}

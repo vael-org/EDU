@@ -1,0 +1,15 @@
+{
+  "name": "@edu/i18n",
+  "version": "0.0.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test --experimental-strip-types src/*.test.mts"
+  },
+  "devDependencies": { "@edu/tsconfig": "workspace:*", "@types/node": "^22.15.0" }
+}

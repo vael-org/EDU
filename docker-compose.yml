@@ -1,0 +1,102 @@
+# Local development.
+#   docker compose up -d                 → infrastructure only (run api/web with `pnpm dev` for hot reload)
+#   docker compose --profile full up -d  → everything in containers
+name: edu
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: edu
+      POSTGRES_PASSWORD: edu
+      POSTGRES_DB: edu
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U edu"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["6379:6379"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  # S3-compatible stand-in for Cloudflare R2 (RustFS; MinIO no longer publishes images)
+  s3:
+    image: rustfs/rustfs:1.0.5
+    environment:
+      RUSTFS_ACCESS_KEY: minio
+      RUSTFS_SECRET_KEY: minio-secret
+      RUSTFS_CONSOLE_ENABLE: "true"
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [s3data:/data]
+
+  # Creates the buckets once; edu-public is anonymously readable (avatars, thumbnails)
+  s3-init:
+    image: amazon/aws-cli:2.40.3
+    depends_on: [s3]
+    environment:
+      AWS_ACCESS_KEY_ID: minio
+      AWS_SECRET_ACCESS_KEY: minio-secret
+      AWS_DEFAULT_REGION: us-east-1
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        until aws --endpoint-url http://s3:9000 s3api list-buckets >/dev/null 2>&1; do sleep 1; done
+        aws --endpoint-url http://s3:9000 s3api create-bucket --bucket edu-public 2>/dev/null || true
+        aws --endpoint-url http://s3:9000 s3api create-bucket --bucket edu-private 2>/dev/null || true
+        aws --endpoint-url http://s3:9000 s3api put-bucket-policy --bucket edu-public --policy '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":"*","Action":["s3:GetObject"],"Resource":["arn:aws:s3:::edu-public/*"]}]}'
+        echo buckets ready
+
+  # Catches all outgoing email: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.33.1
+    ports: ["1025:1025", "8025:8025"]
+
+  api:
+    profiles: [full]
+    build: { context: ., dockerfile: docker/api.Dockerfile }
+    env_file: apps/api/.env
+    environment:
+      DATABASE_URL: postgresql://edu:edu@postgres:5432/edu_demo?schema=public
+      REDIS_URL: redis://redis:6379
+      S3_ENDPOINT: http://s3:9000
+      SMTP_URL: smtp://mailpit:1025
+    command: sh -c "./node_modules/.bin/prisma migrate deploy && node dist/main.js"
+    ports: ["4000:4000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  worker:
+    profiles: [full]
+    build: { context: ., dockerfile: docker/api.Dockerfile }
+    env_file: apps/api/.env
+    environment:
+      DATABASE_URL: postgresql://edu:edu@postgres:5432/edu_demo?schema=public
+      REDIS_URL: redis://redis:6379
+      S3_ENDPOINT: http://s3:9000
+      SMTP_URL: smtp://mailpit:1025
+    command: node dist/worker.js
+    depends_on: [api]
+
+  web:
+    profiles: [full]
+    build: { context: ., dockerfile: docker/web.Dockerfile }
+    environment:
+      API_URL: http://api:4000/v1
+    ports: ["3000:3000"]
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  redisdata:
+  s3data:

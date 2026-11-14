@@ -1,0 +1,81 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 224 39% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 224 39% 12%;
+    --primary: 243 75% 52%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 33% 96%;
+    --secondary-foreground: 224 39% 12%;
+    --muted: 220 33% 96%;
+    --muted-foreground: 220 12% 42%;
+    --accent: 243 100% 97%;
+    --accent-foreground: 243 75% 40%;
+    --destructive: 0 72% 46%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 142 72% 29%;
+    --warning: 38 92% 42%;
+    --border: 220 20% 90%;
+    --input: 220 18% 84%;
+    --ring: 243 75% 52%;
+    --radius: 0.65rem;
+    /* charts (validated: dataviz slot 1 on the light surface) */
+    --chart-1: #2a78d6;
+    --chart-grid: #e8e8e4;
+    --chart-axis: #6b6a66;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: 228 30% 7%;
+      --foreground: 220 20% 94%;
+      --card: 228 26% 10%;
+      --card-foreground: 220 20% 94%;
+      --primary: 239 84% 70%;
+      --primary-foreground: 228 30% 8%;
+      --secondary: 228 20% 16%;
+      --secondary-foreground: 220 20% 94%;
+      --muted: 228 20% 14%;
+      --muted-foreground: 220 12% 66%;
+      --accent: 239 40% 18%;
+      --accent-foreground: 239 90% 82%;
+      --destructive: 0 70% 56%;
+      --success: 142 60% 45%;
+      --warning: 38 92% 55%;
+      --border: 228 18% 19%;
+      --input: 228 18% 26%;
+      --ring: 239 84% 70%;
+      --chart-1: #3987e5;
+      --chart-grid: #2c2c2a;
+      --chart-axis: #a3a29b;
+    }
+  }
+  * { @apply border-border; }
+  html { scroll-behavior: smooth; }
+  body { @apply bg-background text-foreground antialiased; font-feature-settings: 'cv11', 'ss01'; }
+  :lang(my) { line-height: 1.8; }
+  /* Myanmar script stacks diacritics above and below; tight display leading makes lines collide */
+  :lang(my) h1, :lang(my) h2, :lang(my) h3 { line-height: 1.55; letter-spacing: 0; }
+  :lang(my) h1.text-4xl, :lang(my) .sm\:text-5xl, :lang(my) .lg\:text-6xl { font-size: clamp(2rem, 4vw, 3.25rem); }
+}
+
+@layer components {
+  .container-page { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
+  .prose-lesson h2 { @apply mb-3 mt-6 text-xl font-semibold; }
+  .prose-lesson h3 { @apply mb-2 mt-5 text-lg font-semibold; }
+  .prose-lesson p { @apply mb-4 leading-7; }
+  .prose-lesson ul { @apply mb-4 list-disc space-y-1 pl-6; }
+  .prose-lesson ol { @apply mb-4 list-decimal space-y-1 pl-6; }
+  .prose-lesson blockquote { @apply mb-4 border-l-4 border-primary/40 bg-accent/50 px-4 py-2 italic; }
+  .prose-lesson code { @apply rounded bg-muted px-1.5 py-0.5 text-sm; }
+  .prose-lesson strong { @apply font-semibold; }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; }
+}

@@ -1,0 +1,107 @@
+# EDU — e-learning platform
+
+Learner website, instructor studio and admin console (Next.js 14), a learner mobile app (Expo) and a NestJS API, in one pnpm + Turborepo monorepo.
+
+## Demo
+
+```bash
+pnpm install
+docker compose up -d                       # Postgres, Redis, S3 (RustFS), Mailpit
+cp apps/api/.env.example apps/api/.env     # points at the edu_demo database
+pnpm db:reset                              # migrate + seed demo data (wipes that database)
+pnpm build && pnpm --filter @edu/api start & pnpm --filter @edu/api start:worker & pnpm --filter @edu/web start
+```
+
+Open http://localhost:3000. The sign-in page has one-click demo accounts (password `Password123`):
+
+| Try this | Account |
+| --- | --- |
+| Browse, buy a course (card / KBZPay / bank transfer), watch videos with speed + EN/MY subtitles, take quizzes, ask questions, get a certificate with QR verification, download an invoice | Learner `learner1@edu.local` |
+| Studio dashboard with charts, build a course (drag-and-drop curriculum, video/article/quiz lessons, quiz builder, USD + MMK pricing), submit for review | Instructor `instructor2@edu.local` |
+| Revenue dashboard, approve/reject courses, approve the pending bank-transfer receipt, manage users and instructor applications | Admin `admin@edu.local` |
+
+Switch language (English / မြန်မာ) and currency (USD / Kyat) from the globe menu.
+
+**Demo simplifications** (the API is built so the real thing slots in):
+- Payments: Stripe and KBZPay are *simulated* gateways behind the `PaymentGateway` adapter (`PAYMENTS_SIMULATED=true`); their confirm button plays the role of the provider webhook and goes through the same idempotent fulfillment. Bank transfer is real: receipt upload → admin approval → enrollment.
+- Video: lessons use public sample HLS streams (adaptive bitrate). Upload + FFmpeg transcoding, signed CDN URLs and offline downloads are not built.
+- Skipped: wishlist, cart coupons, notes/bookmarks, assignments, refunds, instructor payouts, report export, push/SMS delivery for notifications (in-app notifications work).
+- The learner experience is on the web; the Expo app still has the Phase 1 sign-in/profile screens.
+
+```
+apps/
+  api/        NestJS REST API + BullMQ worker, Prisma schema & migrations
+  web/        Next.js 14 dashboard for instructors and admins
+  mobile/     Expo (React Native) learner app
+packages/
+  shared/     Zod schemas, enums, DTO types, error codes (used by all three apps)
+  i18n/       English + Myanmar message catalogs
+  tsconfig/   shared compiler settings
+docker/       Dockerfiles, Postgres init
+```
+
+## Getting started
+
+Requirements: Node 20.18+, pnpm 10 (`npm i -g pnpm@10`), Docker.
+
+```bash
+pnpm install
+docker compose up -d                 # Postgres, Redis, S3 (RustFS), Mailpit
+cp apps/api/.env.example apps/api/.env
+pnpm db:migrate                      # apply migrations
+pnpm db:seed                         # demo data (empty database only)
+pnpm dev                             # API :4000 and web :3000
+pnpm --filter @edu/api dev:worker    # email/SMS delivery (separate terminal)
+pnpm --filter @edu/mobile dev        # Expo dev server
+```
+
+| URL | What |
+| --- | --- |
+| http://localhost:3000 | Instructor/admin dashboard |
+| http://localhost:4000/docs | Swagger / OpenAPI |
+| http://localhost:8025 | Mailpit: every email the app sends |
+| http://localhost:9001 | S3 console (user `minio`, password `minio-secret`) |
+
+OTP SMS messages are printed to the worker log until a Myanmar SMS gateway is chosen.
+
+### Seeded accounts (password `Password123`)
+
+| Role | Login |
+| --- | --- |
+| Admin | admin@edu.local |
+| Instructor | instructor2@edu.local (John Carter), instructor1@edu.local (Daw Aye Aye), plus 3 more |
+| Learner | learner1@edu.local, learner3@edu.local, phone 09781234567, plus 40 generated learners |
+| Pending instructor applicant | applicant@edu.local |
+
+Each account can be signed in on at most 2 devices (each browser counts as one); a third sign-in asks which device to sign out.
+
+### Mobile
+
+`EXPO_PUBLIC_API_URL` must point at the API from the phone's point of view: your machine's LAN IP for a physical device, `http://10.0.2.2:4000/v1` for the Android emulator. Expo Go works for everything except Google Sign-In, which needs a development build (`pnpm --filter @edu/mobile ios|android`) and `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` / `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`. Replace the placeholder `iosUrlScheme` in `apps/mobile/app.json` when you have the iOS client ID.
+
+## Tests
+
+```bash
+pnpm test        # unit tests: shared, i18n, API business logic
+pnpm test:e2e    # API end-to-end against the edu_test database (needs docker compose up)
+pnpm lint
+pnpm typecheck
+```
+
+## Auth design (Phase 1)
+
+- **Tokens.** 15-minute HS256 access JWT, plus an opaque 30-day refresh token stored only as a SHA-256 hash. Refresh tokens rotate on every use. Re-using an old one revokes the whole login, except within a 30 s grace window so a retry after a lost response on a slow network doesn't log the user out.
+- **Every request re-checks the session** (one indexed query), so bans, role changes, password changes and device sign-outs take effect immediately rather than when the JWT expires.
+- **Max 2 devices.** A third login is refused with `409 DEVICE_LIMIT_REACHED` and the list of active devices; the client retries with `replaceDeviceId` to sign one out. Nothing is evicted silently. The user row is locked during admission, so concurrent logins can't exceed the limit.
+- **RBAC is fail-closed.** Every route needs `@Public()` or `@Roles(...)`; a route with neither returns 403, and an e2e test fails if any route is missing one.
+- **OTP.** 6 digits, HMAC-hashed at rest, 5-minute expiry, 5 attempts, single use, 60 s resend cooldown, 10/day per address. "Send code" and "forgot password" answer identically whether or not the account exists.
+- **Brute force.** Per-IP rate limits (Redis-backed) on auth endpoints, plus a per-account lockout after 10 failed logins in 15 minutes.
+- **Social sign-in.** Google/Apple ID tokens are verified against the providers' public keys. If the email matches an existing account they are linked; if that account never verified its email, its password is dropped, which stops someone pre-registering a victim's address.
+- **Account deletion** (App Store requirement) erases personal data and signs out everywhere. Orders and certificates are kept for accounting, attached to an anonymous "Deleted user".
+- **Money** is stored as integers: USD in cents, MMK in whole kyat.
+
+## Configuration
+
+All secrets come from environment variables (`apps/api/.env`). See `apps/api/.env.example`. The API refuses to start with missing or invalid settings, and in production with placeholder secrets.
+
+`docker compose --profile full up -d --build` runs the API, worker and web in containers too.
