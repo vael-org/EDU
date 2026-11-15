@@ -1,4 +1,4 @@
-import { ShoppingCart } from 'lucide-react';
+import { MessageCircle, ShoppingCart } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import type { CartDto } from '@edu/shared';
@@ -17,12 +17,13 @@ export async function SiteHeader() {
   const t = getT();
   const viewer = await getViewer();
   const currency = getCurrency();
-  const [cart, notes] = viewer
+  const [cart, notes, chats] = viewer
     ? await Promise.all([
         api<CartDto>('/cart').catch(() => null),
         api<{ unread: number }>('/me/notifications').catch(() => ({ unread: 0 })),
+        api<{ unread: number }>('/chats/unread').catch(() => ({ unread: 0 })),
       ])
-    : [null, { unread: 0 }];
+    : [null, { unread: 0 }, { unread: 0 }];
   const cartCount = cart?.items.length ?? 0;
 
   return (
@@ -49,6 +50,12 @@ export async function SiteHeader() {
                 <Link href="/cart">
                   <ShoppingCart className="h-5 w-5" />
                   {cartCount > 0 && <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">{cartCount}</span>}
+                </Link>
+              </Button>
+              <Button asChild variant="ghost" size="icon" className="relative" aria-label={`${t('nav.messages')}${chats.unread ? ` (${chats.unread})` : ''}`}>
+                <Link href="/messages">
+                  <MessageCircle className="h-5 w-5" />
+                  {chats.unread > 0 && <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">{chats.unread}</span>}
                 </Link>
               </Button>
               <NotificationsBell initialUnread={notes.unread} />

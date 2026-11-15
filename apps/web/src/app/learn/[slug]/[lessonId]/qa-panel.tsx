@@ -3,6 +3,7 @@ import { MessageSquare } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import type { QuestionDto } from '@edu/shared';
+import { ReportButton } from '@/components/report-button';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -62,16 +63,18 @@ export function QaPanel({ lessonId }: { lessonId: string }) {
                   <p className="text-xs text-muted-foreground">{q.user.name} · {formatDate(q.createdAt)}</p>
                   <p className="mt-2 text-sm">{q.body}</p>
                 </div>
+                <ReportButton targetType="LESSON_QUESTION" targetId={q.id} iconOnly className="h-8 w-8 shrink-0" />
               </div>
               {q.answers.length > 0 && (
                 <ul className="mt-4 space-y-3 border-l-2 pl-5 sm:ml-12">
                   {q.answers.map((a) => (
                     <li key={a.id} className="flex gap-3">
                       <Avatar name={a.user.name} src={a.user.avatarUrl} className="h-8 w-8" />
-                      <div>
+                      <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium">{a.user.name} {a.isInstructor && <Badge className="ml-1 align-middle text-[10px]">{t('player.instructorBadge')}</Badge>}</p>
                         <p className="text-sm">{a.body}</p>
                       </div>
+                      <ReportButton targetType="LESSON_ANSWER" targetId={a.id} iconOnly className="h-7 w-7 shrink-0" />
                     </li>
                   ))}
                 </ul>

@@ -10,3 +10,5 @@ export * from './schemas/commerce';
 export * from './schemas/learning';
 export * from './schemas/instructor';
 export * from './types-learning';
+export * from './schemas/moderation';
+export * from './types-moderation';

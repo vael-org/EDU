@@ -86,7 +86,7 @@ export class LearningService {
     const done = new Set(progress.filter((p) => p.completedAt).map((p) => p.lessonId));
 
     return {
-      course: { id: course.id, slug: course.slug, title: course.title, instructor: this.presenter.person(course.instructor) },
+      course: { id: course.id, slug: course.slug, title: course.title, isFree: course.isFree, instructor: this.presenter.person(course.instructor) },
       access: access ?? 'preview',
       progressPercent: enrollment?.progressPercent ?? 0,
       lastLessonId: enrollment?.lastLessonId ?? null,

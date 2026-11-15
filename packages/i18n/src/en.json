@@ -76,7 +76,9 @@
     "COURSE_NOT_READY": "The course is not ready for review.",
     "COURSE_LOCKED": "The course is under review and cannot be edited.",
     "BAD_REQUEST": "That request could not be completed.",
-    "CONFLICT": "That action conflicts with the current state."
+    "CONFLICT": "That action conflicts with the current state.",
+    "ALREADY_REPORTED": "You already reported this. Our team is reviewing it.",
+    "CHAT_NOT_ALLOWED": "Messaging opens after you buy one of this instructor’s courses."
   },
   "nav": {
     "browse": "Browse",
@@ -93,7 +95,8 @@
     "markAllRead": "Mark all as read",
     "search": "Search courses, topics or instructors",
     "teach": "Teach on EDU",
-    "profile": "Profile & devices"
+    "profile": "Profile & devices",
+    "messages": "Messages"
   },
   "dashboard": {
     "welcome": "Welcome, {{name}}",
@@ -367,5 +370,44 @@
     "close": "Close",
     "optional": "optional",
     "error": "Something went wrong"
+  },
+  "report": {
+    "button": "Report",
+    "title": "Report a problem",
+    "lead": "Our team reviews every report. The person you report is not told who reported them.",
+    "reason": "What is wrong?",
+    "details": "Details",
+    "detailsHint": "Tell us what happened (required for “Something else”)",
+    "submit": "Send report",
+    "thanks": "Thanks — our team will review your report.",
+    "INAPPROPRIATE": "Inappropriate or offensive content",
+    "COPYRIGHT": "Copyright violation or stolen content",
+    "SPAM": "Spam or advertising",
+    "HARASSMENT": "Harassment or abuse",
+    "MISLEADING": "Misleading, low quality or not as described",
+    "OTHER": "Something else",
+    "reportVideo": "Report this lesson",
+    "reportUser": "Report this person",
+    "reportMessage": "Report message",
+    "mine": "My reports",
+    "none": "You have not reported anything.",
+    "OPEN": "Under review",
+    "RESOLVED": "Action taken",
+    "DISMISSED": "No action needed"
+  },
+  "chat": {
+    "title": "Messages",
+    "messageInstructor": "Message instructor",
+    "message": "Message",
+    "empty": "No conversations yet",
+    "emptyBody": "Buy a course to message its instructor directly.",
+    "pick": "Select a conversation",
+    "placeholder": "Write a message…",
+    "send": "Send",
+    "locked": "Messaging is closed for this conversation.",
+    "courses": "Courses: {{list}}",
+    "you": "You",
+    "seen": "Seen",
+    "today": "Today"
   }
 }

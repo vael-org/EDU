@@ -4,7 +4,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import Markdown from 'react-markdown';
 import type { CourseDetailDto, Paginated, ReviewDto } from '@edu/shared';
+import { MessageButton } from '@/components/message-instructor-button';
 import { Price } from '@/components/price';
+import { ReportButton } from '@/components/report-button';
 import { RatingStars } from '@/components/rating-stars';
 import { StatusBadge } from '@/components/status-badge';
 import { Avatar } from '@/components/ui/avatar';
@@ -95,6 +97,7 @@ export default async function CoursePage({ params }: { params: { slug: string } 
             <div className="space-y-4 p-6">
               {!course.viewer.enrolled && <Price course={course} currency={currency} freeLabel={t('catalog.free')} className="text-3xl" />}
               <CourseActions course={course} signedIn={!!viewer} firstLessonId={lessons[0]?.id ?? null} />
+              {course.viewer.enrolled && !course.isFree && <MessageButton instructorId={course.instructor.id} variant="outline" size="lg" className="w-full" />}
               <div className="space-y-2 pt-2 text-sm">
                 <p className="font-semibold">{t('course.includes')}</p>
                 {[
@@ -108,6 +111,7 @@ export default async function CoursePage({ params }: { params: { slug: string } 
                   return <p key={String(label)} className="flex items-center gap-2.5 text-muted-foreground"><Icon className="h-4 w-4 shrink-0" /> {String(label)}</p>;
                 })}
               </div>
+              {viewer && !course.viewer.isOwner && <div className="border-t pt-2"><ReportButton targetType="COURSE" targetId={course.id} className="-ml-2" /></div>}
             </div>
           </div>
         </aside>
@@ -229,6 +233,7 @@ export default async function CoursePage({ params }: { params: { slug: string } 
                         <p className="text-sm font-semibold">{r.user.name}</p>
                         <div className="flex items-center gap-2"><RatingStars value={r.rating} size={12} /><span className="text-xs text-muted-foreground">{formatDate(r.createdAt, locale)}</span></div>
                       </div>
+                      {viewer && viewer.id !== r.user.id && <ReportButton targetType="REVIEW" targetId={r.id} iconOnly className="ml-auto h-8 w-8" />}
                     </div>
                     {r.body && <p className="text-sm leading-relaxed">{r.body}</p>}
                   </article>

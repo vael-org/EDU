@@ -1,5 +1,5 @@
 'use client';
-import { Award, BookOpen, LayoutDashboard, LogOut, Receipt, Shield, UserCog } from 'lucide-react';
+import { Award, BookOpen, LayoutDashboard, LogOut, MessageCircle, Receipt, Shield, UserCog } from 'lucide-react';
 import Link from 'next/link';
 import type { UserDto } from '@edu/shared';
 import { logoutAction } from '@/app/actions';
@@ -24,6 +24,7 @@ export function UserMenu({ user }: { user: UserDto }) {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild><Link href="/my-learning"><BookOpen className="h-4 w-4" />{t('nav.myLearning')}</Link></DropdownMenuItem>
+        <DropdownMenuItem asChild><Link href="/messages"><MessageCircle className="h-4 w-4" />{t('nav.messages')}</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link href="/certificates"><Award className="h-4 w-4" />{t('nav.certificates')}</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link href="/orders"><Receipt className="h-4 w-4" />{t('nav.orders')}</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link href="/account"><UserCog className="h-4 w-4" />{t('nav.profile')}</Link></DropdownMenuItem>

@@ -11,6 +11,7 @@ import 'dotenv/config';
 import { PrismaClient, type Currency, type Locale, type PaymentProvider } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { randomBytes } from 'node:crypto';
+import { seedChatAndReports } from './seed-chat-reports';
 
 const prisma = new PrismaClient();
 const PASSWORD = 'Password123';
@@ -619,6 +620,8 @@ async function main() {
       { userId: instructorIds.john!, type: 'SYSTEM', title: 'Welcome to the instructor studio', body: 'Your React Native course is waiting for review.', createdAt: daysAgo(1) },
     ],
   });
+
+  await seedChatAndReports(prisma);
 
   const counts = await Promise.all([prisma.user.count(), prisma.course.count(), prisma.enrollment.count(), prisma.order.count({ where: { status: 'PAID' } }), prisma.review.count()]);
   console.log(`Seeded users=${counts[0]} courses=${counts[1]} enrollments=${counts[2]} paidOrders=${counts[3]} reviews=${counts[4]}`);

@@ -191,6 +191,8 @@ enum ContentVisibility {
 
 enum ReportTarget {
   COURSE
+  LESSON
+  MESSAGE
   REVIEW
   LESSON_QUESTION
   LESSON_ANSWER
@@ -210,6 +212,8 @@ enum NotificationType {
   COURSE_UPDATE
   COURSE_MODERATION
   QA_REPLY
+  CHAT_MESSAGE
+  REPORT_UPDATE
   ASSIGNMENT_GRADED
   CERTIFICATE_ISSUED
   PAYOUT
@@ -269,6 +273,10 @@ model User {
   notifications     Notification[]
   reportsFiled      Report[]               @relation("Reporter")
   reportsResolved   Report[]               @relation("ReportResolver")
+  reportsAgainst    Report[]               @relation("ReportedUser")
+  learnerChats      Conversation[]         @relation("ChatLearner")
+  instructorChats   Conversation[]         @relation("ChatInstructor")
+  messagesSent      Message[]
   videoUploads      VideoAsset[]
   coursesModerated  Course[]               @relation("CourseModerator")
 
@@ -1061,23 +1069,65 @@ model Notification {
 }
 
 model Report {
-  id           String       @id @default(cuid())
-  reporterId   String
-  targetType   ReportTarget
-  targetId     String
-  reason       String
-  details      String?
-  status       ReportStatus @default(OPEN)
-  resolvedById String?
-  resolution   String?
-  resolvedAt   DateTime?
-  createdAt    DateTime     @default(now())
+  id             String       @id @default(cuid())
+  reporterId     String
+  targetType     ReportTarget
+  targetId       String
+  reason         String // INAPPROPRIATE | COPYRIGHT | SPAM | HARASSMENT | MISLEADING | OTHER
+  details        String?
+  /// The person responsible for the reported thing (lesson → instructor, message → sender…), for one-click moderation.
+  reportedUserId String?
+  /// Course the target belongs to, when there is one (link for the reviewer).
+  courseId       String?
+  status         ReportStatus @default(OPEN)
+  resolvedById   String?
+  resolution     String?
+  resolvedAt     DateTime?
+  createdAt      DateTime     @default(now())
 
-  reporter   User  @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
-  resolvedBy User? @relation("ReportResolver", fields: [resolvedById], references: [id])
+  reporter     User  @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  resolvedBy   User? @relation("ReportResolver", fields: [resolvedById], references: [id])
+  reportedUser User? @relation("ReportedUser", fields: [reportedUserId], references: [id], onDelete: SetNull)
 
   @@index([status, createdAt])
   @@index([targetType, targetId])
+  @@index([reportedUserId])
+}
+
+// ------------------------------------------------------------------ Chat ----
+
+/// One private thread per learner–instructor pair. Opened only after the learner
+/// has paid for at least one of the instructor's courses.
+model Conversation {
+  id            String   @id @default(cuid())
+  learnerId     String
+  instructorId  String
+  lastMessageAt DateTime @default(now())
+  createdAt     DateTime @default(now())
+
+  learner    User      @relation("ChatLearner", fields: [learnerId], references: [id], onDelete: Cascade)
+  instructor User      @relation("ChatInstructor", fields: [instructorId], references: [id], onDelete: Cascade)
+  messages   Message[]
+
+  @@unique([learnerId, instructorId])
+  @@index([instructorId, lastMessageAt])
+  @@index([learnerId, lastMessageAt])
+}
+
+model Message {
+  id             String    @id @default(cuid())
+  conversationId String
+  senderId       String
+  body           String
+  readAt         DateTime?
+  /// Set when an admin hides the message after a report.
+  hiddenAt       DateTime?
+  createdAt      DateTime  @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
 }
 
 // key/value platform config: default_commission_bps, refund_window_days, …

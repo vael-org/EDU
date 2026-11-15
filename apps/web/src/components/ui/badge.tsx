@@ -14,6 +14,6 @@ const badgeVariants = cva('inline-flex items-center rounded-full border px-2.5 p
   defaultVariants: { variant: 'default' },
 });
 
-export const Badge = ({ className, variant, ...props }: React.HTMLAttributes<HTMLDivElement> & VariantProps<typeof badgeVariants>) => (
-  <div className={cn(badgeVariants({ variant }), className)} {...props} />
+export const Badge = ({ className, variant, ...props }: React.HTMLAttributes<HTMLSpanElement> & VariantProps<typeof badgeVariants>) => (
+  <span className={cn(badgeVariants({ variant }), className)} {...props} />
 );

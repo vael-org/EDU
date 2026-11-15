@@ -7,6 +7,8 @@ import Markdown from 'react-markdown';
 import { toast } from 'sonner';
 import type { CompletionDto, CurriculumDto, LessonDto } from '@edu/shared';
 import { Logo } from '@/components/logo';
+import { MessageButton } from '@/components/message-instructor-button';
+import { ReportButton } from '@/components/report-button';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -66,6 +68,9 @@ export function Player({ curriculum, lesson, watermark }: { curriculum: Curricul
             <span className="hidden sm:inline">{t('player.progress', { percent })}</span>
           </div>
         )}
+        {enrolled && !curriculum.course.isFree && (
+          <MessageButton instructorId={curriculum.course.instructor.id} size="sm" variant="secondary" label={t('chat.message')} />
+        )}
         {curriculum.certificateSerial && (
           <Button asChild size="sm" variant="secondary"><Link href={`/certificates/${curriculum.certificateSerial}`}><Award className="h-4 w-4" /> {t('learning.certificate')}</Link></Button>
         )}
@@ -108,6 +113,7 @@ export function Player({ curriculum, lesson, watermark }: { curriculum: Curricul
                 <p className="text-xs text-muted-foreground">{lesson.sectionTitle}</p>
                 <h2 className="truncate text-lg font-semibold">{lesson.title}</h2>
               </div>
+              {curriculum.access !== 'owner' && <ReportButton targetType="LESSON" targetId={lesson.id} label={t('report.reportVideo')} iconOnly />}
               {lesson.prevLessonId && (
                 <Button asChild variant="outline" size="sm"><Link href={`${base}/${lesson.prevLessonId}`}><ChevronLeft className="h-4 w-4" /> {t('player.prev')}</Link></Button>
               )}

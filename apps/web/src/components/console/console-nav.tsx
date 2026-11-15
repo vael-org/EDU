@@ -2,9 +2,9 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import { BookOpen, CreditCard, GraduationCap, LayoutDashboard, ShieldCheck, Users, type LucideIcon } from 'lucide-react';
+import { BookOpen, CreditCard, Flag, GraduationCap, LayoutDashboard, MessageCircle, ShieldCheck, Users, type LucideIcon } from 'lucide-react';
 
-const ICONS = { BookOpen, CreditCard, GraduationCap, LayoutDashboard, ShieldCheck, Users } satisfies Record<string, LucideIcon>;
+const ICONS = { BookOpen, CreditCard, Flag, GraduationCap, LayoutDashboard, MessageCircle, ShieldCheck, Users } satisfies Record<string, LucideIcon>;
 
 export interface NavItem {
   href: string;

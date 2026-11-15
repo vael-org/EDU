@@ -17,6 +17,8 @@ import { AuthModule } from './modules/auth/auth.module';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { RolesGuard } from './modules/auth/guards/roles.guard';
 import { HealthModule } from './modules/health/health.module';
+import { ChatModule } from './modules/chat/chat.module';
+import { ReportsModule } from './modules/reports/reports.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { CommerceModule } from './modules/commerce/commerce.module';
 import { EngagementModule } from './modules/engagement/engagement.module';
@@ -47,6 +49,8 @@ import { InAppNotificationsModule } from './modules/notifications/in-app.module'
     LearningModule,
     EngagementModule,
     InstructorModule,
+    ReportsModule,
+    ChatModule,
     AccountModule,
     AdminModule,
     HealthModule,

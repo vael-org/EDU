@@ -384,6 +384,7 @@ export class InstructorService {
       ...this.presenter.person(e.user),
       contact: e.user.email ?? e.user.phone,
       progressPercent: e.progressPercent,
+      paid: e.source === 'PURCHASE',
       enrolledAt: e.enrolledAt.toISOString(),
       completedAt: e.completedAt?.toISOString() ?? null,
     }));

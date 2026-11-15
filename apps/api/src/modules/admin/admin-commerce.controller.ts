@@ -1,26 +1,44 @@
 import { Controller, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CourseStatusSchema, PaginationSchema, ReasonSchema, RevenueQuerySchema } from '@edu/shared';
+import { CourseStatusSchema, PaginationSchema, ReasonSchema, ResolveReportSchema, RevenueQuerySchema } from '@edu/shared';
 import { z } from 'zod';
 import { AuthUser, CurrentUser, ReqContext, RequestContext, Roles } from '../../common/decorators/auth';
 import { ZBody, ZQuery } from '../../common/decorators/zod';
 import { AdminCommerceService } from './admin-commerce.service';
+import { AdminReportsService } from './admin-reports.service';
 
 const CourseListQuery = z.object({ status: CourseStatusSchema.default('PENDING_REVIEW') });
 const TransactionsQuery = PaginationSchema.extend({
   status: z.enum(['PENDING', 'AWAITING_APPROVAL', 'PAID', 'FAILED', 'CANCELLED', 'REFUNDED', 'PARTIALLY_REFUNDED']).optional(),
 });
+const ReportListQuery = z.object({ status: z.enum(['OPEN', 'RESOLVED', 'DISMISSED']).default('OPEN') });
 const NoteSchema = z.object({ note: z.string().trim().max(500).optional() });
 
 @ApiTags('admin: commerce & moderation')
 @Controller('admin')
 @Roles('ADMIN')
 export class AdminCommerceController {
-  constructor(private readonly svc: AdminCommerceService) {}
+  constructor(
+    private readonly svc: AdminCommerceService,
+    private readonly reports: AdminReportsService,
+  ) {}
 
   @Get('overview/counts')
-  counts() {
-    return this.svc.counts();
+  async counts() {
+    return { ...(await this.svc.counts()), openReports: await this.reports.openCount() };
+  }
+
+  @Get('reports')
+  @ApiOperation({ summary: 'handleReport: moderation queue with context for each report' })
+  listReports(@ZQuery(ReportListQuery) q: z.output<typeof ReportListQuery>) {
+    return this.reports.list(q.status);
+  }
+
+  @Post('reports/:id/resolve')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Resolve a report: dismiss, hide the content, suspend or ban the person responsible' })
+  resolveReport(@CurrentUser() a: AuthUser, @Param('id') id: string, @ZBody(ResolveReportSchema) b: z.output<typeof ResolveReportSchema>, @ReqContext() ctx: RequestContext) {
+    return this.reports.resolve(a, id, b, ctx);
   }
 
   @Get('courses')

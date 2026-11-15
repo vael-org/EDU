@@ -37,6 +37,8 @@ export const ErrorCode = {
   QUIZ_ATTEMPTS_EXCEEDED: 'QUIZ_ATTEMPTS_EXCEEDED',
   COURSE_NOT_READY: 'COURSE_NOT_READY',
   COURSE_LOCKED: 'COURSE_LOCKED',
+  ALREADY_REPORTED: 'ALREADY_REPORTED',
+  CHAT_NOT_ALLOWED: 'CHAT_NOT_ALLOWED',
 } as const;
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
 

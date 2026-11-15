@@ -18,7 +18,8 @@ Open http://localhost:3000. The sign-in page has one-click demo accounts (passwo
 | --- | --- |
 | Browse, buy a course (card / KBZPay / bank transfer), watch videos with speed + EN/MY subtitles, take quizzes, ask questions, get a certificate with QR verification, download an invoice | Learner `learner1@edu.local` |
 | Studio dashboard with charts, build a course (drag-and-drop curriculum, video/article/quiz lessons, quiz builder, USD + MMK pricing), submit for review | Instructor `instructor2@edu.local` |
-| Revenue dashboard, approve/reject courses, approve the pending bank-transfer receipt, manage users and instructor applications | Admin `admin@edu.local` |
+| Message your instructor (after buying a course), report a lesson, review or person | Learner `learner1@edu.local` |
+| Revenue dashboard, approve/reject courses, approve the pending bank-transfer receipt, review reports (dismiss / remove content / suspend / ban), manage users and instructor applications | Admin `admin@edu.local` |
 
 Switch language (English / မြန်မာ) and currency (USD / Kyat) from the globe menu.
 

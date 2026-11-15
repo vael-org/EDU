@@ -108,7 +108,7 @@ export interface CurriculumLessonDto extends SyllabusLessonDto {
 }
 
 export interface CurriculumDto {
-  course: { id: string; slug: string; title: string; instructor: PersonDto };
+  course: { id: string; slug: string; title: string; isFree: boolean; instructor: PersonDto };
   access: 'enrolled' | 'owner' | 'admin' | 'preview';
   progressPercent: number;
   lastLessonId: string | null;
