@@ -1,4 +1,5 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import type { LessonType } from '@prisma/client';
 import { randomBytes } from 'node:crypto';
 import QRCode from 'qrcode';
 import {
@@ -175,7 +176,7 @@ export class LearningService {
   // -------------------------------------------------------------- Progress
 
   async saveProgress(user: AuthUser, lessonId: string, positionSec: number, durationSec?: number): Promise<CompletionDto | null> {
-    const { courseId, access } = await this.requireLessonAccess(user, lessonId);
+    const { courseId, access, type } = await this.requireLessonAccess(user, lessonId);
     const existing = await this.prisma.lessonProgress.findUnique({ where: { userId_lessonId: { userId: user.id, lessonId } } });
     await this.prisma.lessonProgress.upsert({
       where: { userId_lessonId: { userId: user.id, lessonId } },
@@ -183,14 +184,14 @@ export class LearningService {
       create: { userId: user.id, lessonId, positionSec, maxPositionSec: positionSec },
     });
     // Auto-complete video lessons once most of the video has been watched.
-    if (!existing?.completedAt && durationSec && durationSec > 0 && positionSec >= durationSec * WATCHED_RATIO_FOR_COMPLETION) {
-      return this.complete(user, lessonId, { courseId, access });
+    if (type === 'VIDEO' && !existing?.completedAt && durationSec && durationSec > 0 && positionSec >= durationSec * WATCHED_RATIO_FOR_COMPLETION) {
+      return this.complete(user, lessonId, { courseId, access, type });
     }
     return null;
   }
 
-  async complete(user: AuthUser, lessonId: string, known?: { courseId: string; access: CourseAccess }): Promise<CompletionDto> {
-    const { courseId, access, type } = known ? { ...known, type: undefined } : await this.requireLessonAccess(user, lessonId);
+  async complete(user: AuthUser, lessonId: string, known?: { courseId: string; access: CourseAccess; type: LessonType }): Promise<CompletionDto> {
+    const { courseId, access, type } = known ?? (await this.requireLessonAccess(user, lessonId));
     if (type === 'QUIZ') throw new AppException(ErrorCode.BAD_REQUEST, HttpStatus.BAD_REQUEST, 'Pass the quiz to complete this lesson');
     await this.prisma.lessonProgress.upsert({
       where: { userId_lessonId: { userId: user.id, lessonId } },

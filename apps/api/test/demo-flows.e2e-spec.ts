@@ -190,6 +190,36 @@ describe('Demo flows (e2e)', () => {
       expect(curriculum.body).toMatchObject({ access: 'enrolled', progressPercent: 100, certificateSerial: pass.body.certificateSerial });
     });
 
+    it('progress on a quiz lesson never completes it; only a passed attempt does', async () => {
+      const { instructor, learner } = await setup();
+      const course = await seedCourse(ctx, instructor.id, { free: true });
+      await ctx.http().post(`/v1/courses/${course.id}/enroll`).set(learner.auth);
+      const [videoLesson, quizLesson] = course.sections[0]!.lessons;
+      const question = quizLesson!.quiz!.questions[0]!;
+      const right = question.options.find((o) => o.isCorrect)!.id;
+      const learnerRow = await ctx.prisma.user.findUniqueOrThrow({ where: { email: 'learn@test.local' } });
+
+      await ctx.http().post(`/v1/lessons/${videoLesson!.id}/progress`).set(learner.auth).send({ positionSec: 95, durationSec: 100 });
+
+      // a "watched to the end" report on the quiz lesson must not count as passing it
+      const skipped = await ctx.http().post(`/v1/lessons/${quizLesson!.id}/progress`).set(learner.auth).send({ positionSec: 100, durationSec: 100 });
+      expect(skipped.status).toBe(200);
+      expect(skipped.body?.courseCompleted ?? false).toBe(false);
+      const quizProgress = await ctx.prisma.lessonProgress.findUnique({ where: { userId_lessonId: { userId: learnerRow.id, lessonId: quizLesson!.id } } });
+      expect(quizProgress?.completedAt ?? null).toBeNull();
+      expect(await ctx.prisma.certificate.count({ where: { userId: learnerRow.id } })).toBe(0);
+      const enrollment = await ctx.prisma.enrollment.findUniqueOrThrow({ where: { userId_courseId: { userId: learnerRow.id, courseId: course.id } } });
+      expect(enrollment.completedAt).toBeNull();
+
+      // marking it complete directly is refused too
+      expect((await ctx.http().post(`/v1/lessons/${quizLesson!.id}/complete`).set(learner.auth)).status).toBe(400);
+
+      // passing the quiz still completes the course and issues the certificate
+      const pass = await ctx.http().post(`/v1/quizzes/${quizLesson!.quiz!.id}/attempts`).set(learner.auth).send({ answers: { [question.id]: [right] } });
+      expect(pass.body).toMatchObject({ passed: true, progressPercent: 100, courseCompleted: true });
+      expect(await ctx.prisma.certificate.count({ where: { userId: learnerRow.id } })).toBe(1);
+    });
+
     it('reviews update the course rating; Q&A notifies and marks instructor answers', async () => {
       const { instructor, learner } = await setup();
       const course = await seedCourse(ctx, instructor.id, { free: true });
