@@ -31,12 +31,19 @@ export function VideoPlayer({ src, subtitles = [], startAt = 0, watermark, label
   const lastReport = useRef(0);
   const cb = useRef({ onProgress, onEnded });
   cb.current = { onProgress, onEnded };
+  // The resume point only matters when the video loads. Kept out of the load effect's dependencies, so a
+  // change of it (e.g. the lesson completing mid-playback) doesn't reload the video.
+  const resumeAt = useRef(startAt);
 
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
     let hls: Hls | null = null;
+    // hls.js loads asynchronously: if this effect is cleaned up first (React strict mode mounts twice
+    // in development, or the source changes), the late import must not attach a second player.
+    let cancelled = false;
     setError(false);
+    const startAt = resumeAt.current;
     const seek = () => {
       if (startAt > 5 && video.duration && startAt < video.duration - 5) video.currentTime = startAt;
     };
@@ -46,24 +53,28 @@ export function VideoPlayer({ src, subtitles = [], startAt = 0, watermark, label
       video.src = src;
     } else {
       void import('hls.js').then(({ default: HlsCtor }) => {
+        if (cancelled) return;
         if (!HlsCtor.isSupported()) {
           video.src = src;
           return;
         }
         hls = new HlsCtor({ capLevelToPlayerSize: true, maxBufferLength: 30, renderTextTracksNatively: true });
         hls.on(HlsCtor.Events.ERROR, (_e, data) => {
-          if (data.fatal) setError(true);
+          if (!data.fatal) return;
+          console.error(`Video playback failed (hls.js ${data.type}: ${data.details})`);
+          setError(true);
         });
         hls.loadSource(src);
         hls.attachMedia(video);
       });
     }
     return () => {
+      cancelled = true;
       hls?.destroy();
       video.removeAttribute('src');
       video.load();
     };
-  }, [src, startAt]);
+  }, [src]);
 
   useEffect(() => {
     if (ref.current) ref.current.playbackRate = speed;
@@ -77,13 +88,27 @@ export function VideoPlayer({ src, subtitles = [], startAt = 0, watermark, label
     }
   }, [track, subtitles]);
 
-  const report = (force = false) => {
+  /** Last position reached by playing (not by seeking); null until playback starts. */
+  const played = useRef<number | null>(null);
+
+  const report = (force = false, positionSec?: number) => {
     const v = ref.current;
     if (!v || !v.duration || !Number.isFinite(v.duration)) return;
     const now = Date.now();
     if (!force && now - lastReport.current < 15_000) return;
     lastReport.current = now;
-    cb.current.onProgress?.(Math.floor(v.currentTime), Math.floor(v.duration));
+    cb.current.onProgress?.(Math.floor(positionSec ?? v.currentTime), Math.floor(v.duration));
+  };
+
+  // The server only counts forward movement that fits the time elapsed, so a seek earns nothing.
+  // Report where playback was just before a seek (so the part watched counts) and where it landed
+  // (so watching from there counts from the next report on).
+  const onSeeking = () => {
+    if (played.current !== null) report(true, played.current);
+  };
+  const onSeeked = () => {
+    if (played.current !== null) report(true);
+    played.current = ref.current?.currentTime ?? null;
   };
 
   return (
@@ -97,7 +122,13 @@ export function VideoPlayer({ src, subtitles = [], startAt = 0, watermark, label
           autoPlay={autoPlay}
           crossOrigin="anonymous"
           controlsList="nodownload"
-          onTimeUpdate={() => report()}
+          onTimeUpdate={() => {
+            const v = ref.current;
+            if (v && !v.seeking && !v.paused) played.current = v.currentTime;
+            report();
+          }}
+          onSeeking={onSeeking}
+          onSeeked={onSeeked}
           onPause={() => report(true)}
           onEnded={() => {
             report(true);

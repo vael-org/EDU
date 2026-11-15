@@ -2,7 +2,7 @@
 import { ArrowLeft, Award, CheckCircle2, ChevronLeft, ChevronRight, Circle, FileText, HelpCircle, Lock, PlayCircle, Video, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Markdown from 'react-markdown';
 import { toast } from 'sonner';
 import type { CompletionDto, CurriculumDto, LessonDto } from '@edu/shared';
@@ -30,10 +30,28 @@ export function Player({ curriculum, lesson, watermark }: { curriculum: Curricul
   const base = `/learn/${curriculum.course.slug}`;
 
   const applyCompletion = (lessonId: string, c: CompletionDto | null) => {
-    if (!c) return;
+    // Only a real completion result ticks the lesson; anything else means "not completed".
+    if (!c || typeof c.progressPercent !== 'number') return;
     setDone((s) => new Set(s).add(lessonId));
     setPercent(c.progressPercent);
     if (c.courseCompleted && c.certificateSerial && !curriculum.certificateSerial) setCertificate(c.certificateSerial);
+    // Next.js keeps visited and prefetched lesson pages for a while; drop them so going back shows the new state.
+    router.refresh();
+  };
+
+  const markIncomplete = async () => {
+    try {
+      const c = await clientApi<CompletionDto>(`/lessons/${lesson.id}/complete`, { method: 'DELETE' });
+      setDone((s) => {
+        const next = new Set(s);
+        next.delete(lesson.id);
+        return next;
+      });
+      if (c && typeof c.progressPercent === 'number') setPercent(c.progressPercent);
+      router.refresh();
+    } catch (e) {
+      toast.error(t(`errors.${e instanceof ClientApiError ? e.code : 'INTERNAL_ERROR'}`));
+    }
   };
 
   const markComplete = async () => {
@@ -45,10 +63,16 @@ export function Player({ curriculum, lesson, watermark }: { curriculum: Curricul
     }
   };
 
-  const saveProgress = async (positionSec: number, durationSec: number) => {
+  // Reports go out one at a time, in order: the server credits watched time from the previous report,
+  // so the two reports around a seek must not overtake each other.
+  const progressQueue = useRef<Promise<void>>(Promise.resolve());
+  const saveProgress = (positionSec: number, durationSec: number) => {
     if (!enrolled) return;
-    const c = await clientApi<CompletionDto | null>(`/lessons/${lesson.id}/progress`, { method: 'POST', json: { positionSec, durationSec } }).catch(() => null);
-    if (c) applyCompletion(lesson.id, c);
+    const lessonId = lesson.id;
+    progressQueue.current = progressQueue.current.then(async () => {
+      const c = await clientApi<CompletionDto | null>(`/lessons/${lessonId}/progress`, { method: 'POST', json: { positionSec, durationSec } }).catch(() => null);
+      if (c) applyCompletion(lessonId, c);
+    });
   };
 
   const isDone = done.has(lesson.id);
@@ -109,15 +133,20 @@ export function Player({ curriculum, lesson, watermark }: { curriculum: Curricul
                 <h2 className="truncate text-lg font-semibold">{lesson.title}</h2>
               </div>
               {lesson.prevLessonId && (
-                <Button asChild variant="outline" size="sm"><Link href={`${base}/${lesson.prevLessonId}`}><ChevronLeft className="h-4 w-4" /> {t('player.prev')}</Link></Button>
+                <Button asChild variant="outline" size="sm"><Link href={`${base}/${lesson.prevLessonId}`} prefetch={false}><ChevronLeft className="h-4 w-4" /> {t('player.prev')}</Link></Button>
               )}
               {enrolled && lesson.type !== 'QUIZ' && (
                 isDone
-                  ? <span className="flex items-center gap-1.5 text-sm font-medium text-success"><CheckCircle2 className="h-4 w-4" /> {t('player.completedLabel')}</span>
+                  ? (
+                    <span className="flex items-center gap-2">
+                      <span className="flex items-center gap-1.5 text-sm font-medium text-success"><CheckCircle2 className="h-4 w-4" /> {t('player.completedLabel')}</span>
+                      <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={markIncomplete}>{t('player.markIncomplete')}</Button>
+                    </span>
+                  )
                   : <Button size="sm" variant="secondary" onClick={markComplete}><CheckCircle2 className="h-4 w-4" /> {t('player.markComplete')}</Button>
               )}
               {lesson.nextLessonId && (
-                <Button asChild size="sm"><Link href={`${base}/${lesson.nextLessonId}`}>{t('player.next')} <ChevronRight className="h-4 w-4" /></Link></Button>
+                <Button asChild size="sm"><Link href={`${base}/${lesson.nextLessonId}`} prefetch={false}>{t('player.next')} <ChevronRight className="h-4 w-4" /></Link></Button>
               )}
             </div>
           </div>
@@ -170,7 +199,7 @@ export function Player({ curriculum, lesson, watermark }: { curriculum: Curricul
                       {l.locked ? (
                         <span className="flex gap-3 px-5 py-3 opacity-60" title={t('player.locked')}>{content}</span>
                       ) : (
-                        <Link href={`${base}/${l.id}`} aria-current={current ? 'page' : undefined} className={cn('flex gap-3 border-l-[3px] px-5 py-3 transition-colors hover:bg-secondary', current ? 'border-primary bg-accent/60' : 'border-transparent')}>
+                        <Link href={`${base}/${l.id}`} prefetch={false} aria-current={current ? 'page' : undefined} className={cn('flex gap-3 border-l-[3px] px-5 py-3 transition-colors hover:bg-secondary', current ? 'border-primary bg-accent/60' : 'border-transparent')}>
                           {content}
                         </Link>
                       )}
