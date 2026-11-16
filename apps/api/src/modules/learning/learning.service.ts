@@ -13,7 +13,7 @@ import {
 import { AppException } from '../../common/app-exception';
 import type { AuthUser } from '../../common/decorators/auth';
 import { ENV, type Env } from '../../config/env';
-import { PrismaService, type Tx } from '../../infra/prisma/prisma.service';
+import { isUniqueViolation, PrismaService, type Tx } from '../../infra/prisma/prisma.service';
 import { courseCardInclude, CoursePresenter, MediaUrls } from '../catalog/course.presenter';
 import { InAppNotifications } from '../notifications/notifications.service';
 import { gradeQuiz } from './quiz-grading';
@@ -216,17 +216,25 @@ export class LearningService {
     }
 
     const { graded, score, passed } = gradeQuiz(quiz.questions, answers, quiz.passingScore);
-    const attempt = await this.prisma.quizAttempt.create({
-      data: {
-        quizId,
-        userId: user.id,
-        attemptNo: previous + 1,
-        score,
-        passed,
-        submittedAt: new Date(),
-        answers: { create: graded.map((g) => ({ questionId: g.questionId, selectedOptionIds: g.selectedOptionIds, isCorrect: g.isCorrect, pointsAwarded: g.pointsAwarded })) },
-      },
-    });
+    const attempt = await this.prisma.quizAttempt
+      .create({
+        data: {
+          quizId,
+          userId: user.id,
+          attemptNo: previous + 1,
+          score,
+          passed,
+          submittedAt: new Date(),
+          answers: { create: graded.map((g) => ({ questionId: g.questionId, selectedOptionIds: g.selectedOptionIds, isCorrect: g.isCorrect, pointsAwarded: g.pointsAwarded })) },
+        },
+      })
+      .catch((e: unknown) => {
+        // The same submission sent twice at once: both counted the same attempts, the database kept one, and
+        // this duplicate doesn't use up another attempt. (One that arrives after the first finished, e.g. from
+        // a second tab, is counted as the next attempt.)
+        if (isUniqueViolation(e)) throw new AppException(ErrorCode.QUIZ_ATTEMPT_DUPLICATE, HttpStatus.CONFLICT, 'This attempt was already submitted');
+        throw e;
+      });
 
     let completion: CompletionDto = { progressPercent: 0, courseCompleted: false, certificateSerial: null };
     if (passed) {

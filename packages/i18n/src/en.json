@@ -74,6 +74,7 @@
     "PAYMENT_NOT_PENDING": "This payment can no longer be changed.",
     "INVALID_FILE": "Upload a JPEG, PNG or WebP image.",
     "QUIZ_ATTEMPTS_EXCEEDED": "No attempts left for this quiz.",
+    "QUIZ_ATTEMPT_DUPLICATE": "This attempt was already submitted.",
     "COURSE_NOT_READY": "The course is not ready for review.",
     "COURSE_LOCKED": "The course is under review and cannot be edited.",
     "BAD_REQUEST": "That request could not be completed.",

@@ -210,6 +210,69 @@ describe('Demo flows (e2e)', () => {
     });
   });
 
+  describe('double clicks and parallel requests', () => {
+    it('"Enroll for free" sent five times at once enrols once; requests that meet the first one succeed too', async () => {
+      const { instructor, learner } = await setup();
+      const learnerRow = await ctx.prisma.user.findUniqueOrThrow({ where: { email: 'learn@test.local' } });
+      for (let round = 0; round < 3; round++) {
+        const course = await seedCourse(ctx, instructor.id, { free: true });
+        const results = await Promise.all(Array.from({ length: 5 }, () => ctx.http().post(`/v1/courses/${course.id}/enroll`).set(learner.auth)));
+        // racing the first one: success; arriving after it finished: the existing "already enrolled" answer
+        expect(results.every((r) => (r.status === 201 && r.body.enrolled === true) || (r.status === 409 && r.body.error.code === 'ALREADY_ENROLLED'))).toBe(true);
+        expect(await ctx.prisma.enrollment.count({ where: { userId: learnerRow.id, courseId: course.id } })).toBe(1);
+        expect((await ctx.prisma.course.findUniqueOrThrow({ where: { id: course.id } })).enrollmentCount).toBe(1);
+      }
+    });
+
+    it('a learner whose earlier enrolment was revoked is not told "enrolled" by a free enrol', async () => {
+      const { instructor, learner } = await setup();
+      const learnerRow = await ctx.prisma.user.findUniqueOrThrow({ where: { email: 'learn@test.local' } });
+      const course = await seedCourse(ctx, instructor.id, { free: true });
+      await ctx.prisma.enrollment.create({ data: { userId: learnerRow.id, courseId: course.id, source: 'FREE', status: 'REVOKED' } });
+      const res = await ctx.http().post(`/v1/courses/${course.id}/enroll`).set(learner.auth);
+      expect(res.body.enrolled).toBeUndefined();
+      expect(res.status).toBe(409);
+      expect((await ctx.prisma.enrollment.findFirstOrThrow({ where: { userId: learnerRow.id, courseId: course.id } })).status).toBe('REVOKED');
+    });
+
+    it('a quiz submitted five times at once is answered cleanly and numbered without gaps', async () => {
+      const { instructor, learner } = await setup();
+      const learnerRow = await ctx.prisma.user.findUniqueOrThrow({ where: { email: 'learn@test.local' } });
+      for (let round = 0; round < 3; round++) {
+        const course = await seedCourse(ctx, instructor.id, { free: true });
+        await ctx.http().post(`/v1/courses/${course.id}/enroll`).set(learner.auth);
+        const quiz = course.sections[0]!.lessons[1]!.quiz!;
+        const question = quiz.questions[0]!;
+        const wrong = question.options.find((o) => !o.isCorrect)!.id;
+        const results = await Promise.all(Array.from({ length: 5 }, () => ctx.http().post(`/v1/quizzes/${quiz.id}/attempts`).set(learner.auth).send({ answers: { [question.id]: [wrong] } })));
+        const statuses = results.map((r) => r.status);
+        expect(statuses.every((s) => s === 201 || s === 409)).toBe(true);
+        expect(results.filter((r) => r.status === 409).every((r) => r.body.error.code === 'QUIZ_ATTEMPT_DUPLICATE')).toBe(true);
+        const numbers = (await ctx.prisma.quizAttempt.findMany({ where: { quizId: quiz.id, userId: learnerRow.id }, orderBy: { attemptNo: 'asc' } })).map((a) => a.attemptNo);
+        expect(numbers).toEqual(numbers.map((_, i) => i + 1));
+        expect(numbers).toHaveLength(statuses.filter((s) => s === 201).length);
+      }
+    });
+
+    it('the last lesson completed from two tabs at once gives both the same certificate', async () => {
+      const { instructor, learner } = await setup();
+      const learnerRow = await ctx.prisma.user.findUniqueOrThrow({ where: { email: 'learn@test.local' } });
+      for (let round = 0; round < 3; round++) {
+        const course = await seedCourse(ctx, instructor.id, { free: true });
+        await ctx.http().post(`/v1/courses/${course.id}/enroll`).set(learner.auth);
+        const [videoLesson, quizLesson] = course.sections[0]!.lessons;
+        const question = quizLesson!.quiz!.questions[0]!;
+        const right = question.options.find((o) => o.isCorrect)!.id;
+        await ctx.http().post(`/v1/quizzes/${quizLesson!.quiz!.id}/attempts`).set(learner.auth).send({ answers: { [question.id]: [right] } });
+        const [a, b] = await Promise.all([0, 1].map(() => ctx.http().post(`/v1/lessons/${videoLesson!.id}/complete`).set(learner.auth)));
+        expect([a!.status, b!.status]).toEqual([200, 200]);
+        expect(a!.body.certificateSerial).toBeTruthy();
+        expect(b!.body.certificateSerial).toBe(a!.body.certificateSerial);
+        expect(await ctx.prisma.certificate.count({ where: { userId: learnerRow.id, courseId: course.id } })).toBe(1);
+      }
+    });
+  });
+
   describe('instructor builder → admin approval', () => {
     it('builds a course, is blocked until complete, then approved into the catalog', async () => {
       await setup();

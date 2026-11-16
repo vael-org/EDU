@@ -5,7 +5,7 @@ import { CartDto, CheckoutResultDto, ErrorCode, OrderDto } from '@edu/shared';
 import { AppException } from '../../common/app-exception';
 import type { AuthUser } from '../../common/decorators/auth';
 import { ENV, type Env } from '../../config/env';
-import { PrismaService } from '../../infra/prisma/prisma.service';
+import { isUniqueViolation, PrismaService } from '../../infra/prisma/prisma.service';
 import { StorageService } from '../../infra/storage/storage.service';
 import { sniffImage } from '../account/image-sniff';
 import { courseCardInclude, CoursePresenter } from '../catalog/course.presenter';
@@ -65,10 +65,18 @@ export class CommerceService {
   async enrollFree(user: AuthUser, courseId: string) {
     const course = await this.purchasableCourse(user, courseId);
     if (!course.isFree) throw new AppException(ErrorCode.BAD_REQUEST, HttpStatus.BAD_REQUEST, 'This course is not free');
-    await this.prisma.$transaction(async (tx) => {
-      await tx.enrollment.create({ data: { userId: user.id, courseId, source: 'FREE' } });
-      await tx.course.update({ where: { id: courseId }, data: { enrollmentCount: { increment: 1 } } });
-    });
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        await tx.enrollment.create({ data: { userId: user.id, courseId, source: 'FREE' } });
+        await tx.course.update({ where: { id: courseId }, data: { enrollmentCount: { increment: 1 } } });
+      });
+    } catch (e) {
+      if (!isUniqueViolation(e)) throw e;
+      // An enrolment row already exists. Success only if it is active (a second request at the same moment as
+      // the first); a refunded or revoked one is not an enrolment, so the conflict stands.
+      const existing = await this.prisma.enrollment.findUnique({ where: { userId_courseId: { userId: user.id, courseId } } });
+      if (existing?.status !== 'ACTIVE') throw e;
+    }
     return { enrolled: true, slug: course.slug };
   }
 
