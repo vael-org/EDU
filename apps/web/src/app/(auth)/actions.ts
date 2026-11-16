@@ -2,7 +2,7 @@
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { randomUUID } from 'node:crypto';
-import type { AuthResponse, DeviceLimitDetails, OtpSentResponse } from '@edu/shared';
+import { safeRedirectPath, type AuthResponse, type DeviceLimitDetails, type OtpSentResponse } from '@edu/shared';
 import { api, ApiError } from '@/lib/api';
 import { COOKIE, cookieBase, tokenCookies } from '@/lib/config';
 import { getLocale } from '@/lib/i18n';
@@ -26,10 +26,8 @@ function deviceInfo() {
   return { deviceKey: key, platform: 'WEB' as const, name: `${browser}${os ? ` on ${os}` : ''}` };
 }
 
-const safeNext = (next: FormDataEntryValue | null) => {
-  const n = typeof next === 'string' ? next : '';
-  return n.startsWith('/') && !n.startsWith('//') ? n : null;
-};
+/** Where to go after sign-in: only a page on this site (see safeRedirectPath). */
+const safeNext = (next: FormDataEntryValue | null) => safeRedirectPath(next);
 
 function fail(e: unknown): AuthState {
   if (e instanceof ApiError) {

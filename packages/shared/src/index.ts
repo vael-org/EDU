@@ -1,6 +1,7 @@
 export * from './enums';
 export * from './errors';
 export * from './identifiers';
+export * from './redirects';
 export * from './types';
 export * from './schemas/auth';
 export * from './schemas/users';
