@@ -144,6 +144,40 @@ describe('Demo flows (e2e)', () => {
       expect(await ctx.prisma.auditLog.count({ where: { action: 'payment.manual_approve' } })).toBe(1);
     });
 
+    it('paying twice for one course books one earning and a refund request', async () => {
+      const { course, learner } = await setup();
+      const first = await ctx.http().post('/v1/checkout').set(learner.auth).send({ currency: 'MMK', provider: 'KBZPAY', courseIds: [course.id] });
+      const second = await ctx.http().post('/v1/checkout').set(learner.auth).send({ currency: 'MMK', provider: 'KBZPAY', courseIds: [course.id] });
+      // Both orders end up paid (if a later checkout replaced the first one, the provider can still confirm
+      // money taken for it): the first payment enrolls; the second then finds the course already owned.
+      await ctx.http().post(`/v1/payments/${first.body.paymentId}/simulate`).set(learner.auth).send({ outcome: 'success' });
+      const paidAgain = await ctx.http().post(`/v1/payments/${second.body.paymentId}/simulate`).set(learner.auth).send({ outcome: 'success' });
+      expect(paidAgain.status).toBe(200);
+
+      expect(await ctx.prisma.enrollment.count()).toBe(1);
+      expect((await ctx.prisma.course.findUniqueOrThrow({ where: { id: course.id } })).enrollmentCount).toBe(1);
+      expect(await ctx.prisma.instructorEarning.count()).toBe(1);
+      const secondItem = await ctx.prisma.orderItem.findFirstOrThrow({ where: { orderId: second.body.orderId } });
+      const refunds = await ctx.prisma.refund.findMany();
+      expect(refunds).toHaveLength(1);
+      expect(refunds[0]).toMatchObject({ orderId: second.body.orderId, orderItemId: secondItem.id, amount: secondItem.finalPrice, currency: 'MMK', status: 'REQUESTED' });
+      expect(await ctx.prisma.payment.count({ where: { status: 'SUCCEEDED' } })).toBe(2);
+      expect(await ctx.prisma.auditLog.count({ where: { action: 'payment.duplicate', targetId: secondItem.id } })).toBe(1);
+      // only the payment that enrolled tells the learner "You're enrolled in …"
+      expect(await ctx.prisma.notification.count({ where: { type: 'PAYMENT', title: 'Payment received' } })).toBe(1);
+    });
+
+    it('two payments for one course fulfilled at the same moment: no error, one enrollment and one earning', async () => {
+      const { course, learner } = await setup();
+      const a = await ctx.http().post('/v1/checkout').set(learner.auth).send({ currency: 'MMK', provider: 'KBZPAY', courseIds: [course.id] });
+      const b = await ctx.http().post('/v1/checkout').set(learner.auth).send({ currency: 'MMK', provider: 'KBZPAY', courseIds: [course.id] });
+      const results = await Promise.all([a, b].map((co) => ctx.http().post(`/v1/payments/${co.body.paymentId}/simulate`).set(learner.auth).send({ outcome: 'success' })));
+      expect(results.map((r) => r.status)).toEqual([200, 200]);
+      expect(await ctx.prisma.enrollment.count()).toBe(1);
+      expect(await ctx.prisma.instructorEarning.count()).toBe(1);
+      expect(await ctx.prisma.refund.count()).toBe(1);
+    });
+
     it('free courses enroll directly; instructors cannot buy their own course', async () => {
       const { instructor, learner } = await setup();
       const free = await seedCourse(ctx, instructor.id, { free: true });
@@ -152,6 +186,123 @@ describe('Demo flows (e2e)', () => {
       const teacher = await login(ctx, 'teach@test.local');
       const paid = await seedCourse(ctx, instructor.id);
       expect((await ctx.http().post('/v1/cart').set(teacher.auth).send({ courseId: paid.id })).status).toBe(400);
+    });
+
+    it('a new checkout cancels the older unpaid order for the same course, and only that one', async () => {
+      const { instructor, course, learner } = await setup();
+      const otherCourse = await seedCourse(ctx, instructor.id);
+      await createUser(ctx, { email: 'learn2@test.local' });
+      const learner2 = await login(ctx, 'learn2@test.local');
+      const theirs = await ctx.http().post('/v1/checkout').set(learner2.auth).send({ currency: 'MMK', provider: 'KBZPAY', courseIds: [course.id] });
+      const other = await ctx.http().post('/v1/checkout').set(learner.auth).send({ currency: 'MMK', provider: 'KBZPAY', courseIds: [otherCourse.id] });
+
+      const first = await ctx.http().post('/v1/checkout').set(learner.auth).send({ currency: 'MMK', provider: 'KBZPAY', courseIds: [course.id] });
+      const second = await ctx.http().post('/v1/checkout').set(learner.auth).send({ currency: 'USD', provider: 'STRIPE', courseIds: [course.id] });
+      expect(second.status).toBe(201);
+
+      const status = async (orderId: string) => {
+        const o = await ctx.prisma.order.findUniqueOrThrow({ where: { id: orderId }, include: { payments: true } });
+        return [o.status, o.payments.map((p) => p.status)];
+      };
+      expect(await status(first.body.orderId)).toEqual(['CANCELLED', ['CANCELLED']]);
+      expect(await status(second.body.orderId)).toEqual(['PENDING', ['PENDING']]);
+      expect(await status(other.body.orderId)).toEqual(['PENDING', ['PENDING']]);
+      expect(await status(theirs.body.orderId)).toEqual(['PENDING', ['PENDING']]);
+      expect(await ctx.prisma.auditLog.findMany({ where: { action: 'order.replaced' } })).toMatchObject([
+        { targetId: first.body.orderId, metadata: { replacedBy: second.body.orderId } },
+      ]);
+    });
+
+    it('checkout is refused while a transfer receipt for the course awaits approval', async () => {
+      const { course, learner } = await setup();
+      const co = await ctx.http().post('/v1/checkout').set(learner.auth).send({ currency: 'MMK', provider: 'BANK_TRANSFER', courseIds: [course.id] });
+      await ctx.http().post(`/v1/payments/${co.body.paymentId}/proof`).set(learner.auth)
+        .field('transferRef', 'KBZ-123456').attach('file', PNG, { filename: 'receipt.png', contentType: 'image/png' });
+
+      const again = await ctx.http().post('/v1/checkout').set(learner.auth).send({ currency: 'MMK', provider: 'KBZPAY', courseIds: [course.id] });
+      expect(again.status).toBe(409);
+      expect(again.body.error.code).toBe('ORDER_AWAITING_APPROVAL');
+      expect(await ctx.prisma.order.count()).toBe(1);
+      expect((await ctx.prisma.order.findUniqueOrThrow({ where: { id: co.body.orderId } })).status).toBe('AWAITING_APPROVAL');
+    });
+
+    it('a cart with a course awaiting receipt approval still buys the other courses', async () => {
+      const { instructor, course, learner } = await setup();
+      const otherCourse = await seedCourse(ctx, instructor.id);
+      const co = await ctx.http().post('/v1/checkout').set(learner.auth).send({ currency: 'MMK', provider: 'BANK_TRANSFER', courseIds: [course.id] });
+      await ctx.http().post(`/v1/payments/${co.body.paymentId}/proof`).set(learner.auth)
+        .field('transferRef', 'KBZ-123456').attach('file', PNG, { filename: 'receipt.png', contentType: 'image/png' });
+
+      const mixed = await ctx.http().post('/v1/checkout').set(learner.auth).send({ currency: 'MMK', provider: 'KBZPAY', courseIds: [course.id, otherCourse.id] });
+      expect(mixed.status).toBe(201);
+      const items = await ctx.prisma.orderItem.findMany({ where: { orderId: mixed.body.orderId } });
+      expect(items.map((i) => i.courseId)).toEqual([otherCourse.id]);
+      expect((await ctx.prisma.order.findUniqueOrThrow({ where: { id: co.body.orderId } })).status).toBe('AWAITING_APPROVAL');
+    });
+
+    it('checkouts at the same moment (double click, repeated taps) leave one live order', async () => {
+      const { instructor, learner } = await setup();
+      // 5 at once, 5 rounds: without the buyer lock this leaves several PENDING orders (seen 3 of 5).
+      // (At 10 at once some requests time out waiting, with or without the lock: the bug-9 class, FIX-10.)
+      for (let round = 0; round < 5; round++) {
+        const c = await seedCourse(ctx, instructor.id);
+        const send = () => ctx.http().post('/v1/checkout').set(learner.auth).send({ currency: 'MMK', provider: 'KBZPAY', courseIds: [c.id] });
+        const results = await Promise.all(Array.from({ length: 5 }, send));
+        expect(results.map((r) => r.status)).toEqual(Array(5).fill(201));
+        expect(await ctx.prisma.order.count({ where: { status: 'PENDING', items: { some: { courseId: c.id } } } })).toBe(1);
+        expect(await ctx.prisma.order.count({ where: { status: 'CANCELLED', items: { some: { courseId: c.id } } } })).toBe(4);
+      }
+    });
+
+    it('an open bank-transfer order is not replaced; its receipt still counts', async () => {
+      const { course, learner } = await setup();
+      // the buyer may already have sent the money for this one
+      const transfer = await ctx.http().post('/v1/checkout').set(learner.auth).send({ currency: 'MMK', provider: 'BANK_TRANSFER', courseIds: [course.id] });
+      const card = await ctx.http().post('/v1/checkout').set(learner.auth).send({ currency: 'MMK', provider: 'KBZPAY', courseIds: [course.id] });
+      expect((await ctx.prisma.order.findUniqueOrThrow({ where: { id: transfer.body.orderId } })).status).toBe('PENDING');
+
+      const receipt = await ctx.http().post(`/v1/payments/${transfer.body.paymentId}/proof`).set(learner.auth)
+        .field('transferRef', 'KBZ-123456').attach('file', PNG, { filename: 'receipt.png', contentType: 'image/png' });
+      expect(receipt.body.status).toBe('AWAITING_APPROVAL');
+
+      // both paid: one enrollment, one earning, the second payment becomes a refund request
+      await ctx.http().post(`/v1/payments/${card.body.paymentId}/simulate`).set(learner.auth).send({ outcome: 'success' });
+      const admin = await login(ctx, 'boss@test.local');
+      const pending = await ctx.http().get('/v1/admin/payments/pending').set(admin.auth);
+      await ctx.http().post(`/v1/admin/payment-proofs/${pending.body[0].id}/approve`).set(admin.auth).send({});
+      expect(await ctx.prisma.enrollment.count()).toBe(1);
+      expect(await ctx.prisma.instructorEarning.count()).toBe(1);
+      expect(await ctx.prisma.refund.findMany()).toMatchObject([{ orderId: transfer.body.orderId, status: 'REQUESTED' }]);
+    });
+
+    it('a declined payment for a replaced order leaves it "replaced"', async () => {
+      const { course, learner } = await setup();
+      const first = await ctx.http().post('/v1/checkout').set(learner.auth).send({ currency: 'MMK', provider: 'KBZPAY', courseIds: [course.id] });
+      await ctx.http().post('/v1/checkout').set(learner.auth).send({ currency: 'USD', provider: 'STRIPE', courseIds: [course.id] });
+      const declined = await ctx.http().post(`/v1/payments/${first.body.paymentId}/simulate`).set(learner.auth).send({ outcome: 'fail' });
+      expect(declined.status).toBe(200);
+      const o = await ctx.prisma.order.findUniqueOrThrow({ where: { id: first.body.orderId }, include: { payments: true } });
+      expect([o.status, o.payments.map((p) => p.status)]).toEqual(['CANCELLED', ['CANCELLED']]);
+    });
+
+    it('a reorder at the same moment as a payment confirmation: no error, one enrollment, one earning', async () => {
+      const { instructor, learner } = await setup();
+      for (let round = 0; round < 5; round++) {
+        const c = await seedCourse(ctx, instructor.id);
+        const first = await ctx.http().post('/v1/checkout').set(learner.auth).send({ currency: 'MMK', provider: 'KBZPAY', courseIds: [c.id] });
+        const [reorder, paid] = await Promise.all([
+          ctx.http().post('/v1/checkout').set(learner.auth).send({ currency: 'MMK', provider: 'STRIPE', courseIds: [c.id] }),
+          ctx.http().post(`/v1/payments/${first.body.paymentId}/simulate`).set(learner.auth).send({ outcome: 'success' }),
+        ]);
+        // Either the reorder ran first and replaced the first order (201), or the payment ran first and the
+        // reorder found the course already bought (400). Never a 201 that replaced nothing: that would be a
+        // new payable order next to a paid one.
+        const replaced = await ctx.prisma.auditLog.count({ where: { action: 'order.replaced', targetId: first.body.orderId } });
+        expect(reorder.status === 201 ? replaced : reorder.status).toBe(reorder.status === 201 ? 1 : 400);
+        expect(paid.status).toBe(200);
+        expect(await ctx.prisma.enrollment.count({ where: { courseId: c.id } })).toBe(1);
+        expect(await ctx.prisma.instructorEarning.count({ where: { orderItem: { courseId: c.id } } })).toBe(1);
+      }
     });
   });
 
