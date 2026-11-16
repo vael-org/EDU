@@ -29,7 +29,16 @@ export async function clientApi<T>(path: string, init: { method?: string; json?:
     throw new ClientApiError(0, 'NETWORK', 'Network error');
   }
   if (res.status === 204) return undefined as T;
-  const body = await res.json().catch(() => ({}));
+  // An empty body is the API returning null (e.g. a progress report that completed nothing). It must
+  // not become `{}`, which is truthy and reads like a result.
+  const text = await res.text().catch(() => '');
+  if (res.ok && text === '') return null as T;
+  let body: unknown = {};
+  try {
+    body = JSON.parse(text);
+  } catch {
+    /* non-JSON body: handled as {} below */
+  }
   if (!res.ok) {
     const e = (body as ApiErrorBody).error;
     throw new ClientApiError(res.status, e?.code ?? 'INTERNAL_ERROR', e?.message ?? 'Request failed', e?.details);
