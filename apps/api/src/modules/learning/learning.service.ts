@@ -1,4 +1,5 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import type { LessonType } from '@prisma/client';
 import { randomBytes } from 'node:crypto';
 import QRCode from 'qrcode';
 import {
@@ -13,14 +14,13 @@ import {
 import { AppException } from '../../common/app-exception';
 import type { AuthUser } from '../../common/decorators/auth';
 import { ENV, type Env } from '../../config/env';
-import { PrismaService, type Tx } from '../../infra/prisma/prisma.service';
+import { isUniqueViolation, PrismaService, type Tx } from '../../infra/prisma/prisma.service';
 import { courseCardInclude, CoursePresenter, MediaUrls } from '../catalog/course.presenter';
 import { InAppNotifications } from '../notifications/notifications.service';
 import { gradeQuiz } from './quiz-grading';
+import { completionLengthSec, creditedSeconds, WATCHED_RATIO_FOR_COMPLETION } from './watch-credit';
 
 export type CourseAccess = 'enrolled' | 'owner' | 'admin' | null;
-
-const WATCHED_RATIO_FOR_COMPLETION = 0.9;
 
 @Injectable()
 export class LearningService {
@@ -175,28 +175,56 @@ export class LearningService {
   // -------------------------------------------------------------- Progress
 
   async saveProgress(user: AuthUser, lessonId: string, positionSec: number, durationSec?: number): Promise<CompletionDto | null> {
-    const { courseId, access } = await this.requireLessonAccess(user, lessonId);
+    const { courseId, access, type, lessonDurationSec } = await this.requireLessonAccess(user, lessonId);
     const existing = await this.prisma.lessonProgress.findUnique({ where: { userId_lessonId: { userId: user.id, lessonId } } });
-    await this.prisma.lessonProgress.upsert({
-      where: { userId_lessonId: { userId: user.id, lessonId } },
-      update: { positionSec, maxPositionSec: Math.max(existing?.maxPositionSec ?? 0, positionSec) },
-      create: { userId: user.id, lessonId, positionSec, maxPositionSec: positionSec },
-    });
-    // Auto-complete video lessons once most of the video has been watched.
-    if (!existing?.completedAt && durationSec && durationSec > 0 && positionSec >= durationSec * WATCHED_RATIO_FOR_COMPLETION) {
-      return this.complete(user, lessonId, { courseId, access });
+    let watchedSec = 0;
+    let maxPositionSec = positionSec;
+    if (!existing) {
+      try {
+        await this.prisma.lessonProgress.create({ data: { userId: user.id, lessonId, positionSec, maxPositionSec: positionSec } });
+      } catch (e) {
+        // Another report (second tab) or a manual completion created the row first: this one lost the race.
+        if (isUniqueViolation(e)) return null;
+        throw e;
+      }
+    } else {
+      watchedSec = existing.watchedSec + creditedSeconds(existing.positionSec, positionSec, (Date.now() - existing.updatedAt.getTime()) / 1000);
+      maxPositionSec = Math.max(existing.maxPositionSec, positionSec);
+      // Conditional on the row being unchanged since it was read, so parallel copies of one report credit it
+      // once. A report that loses (second tab, racing a complete/unmark) is dropped, resume point included.
+      const saved = await this.prisma.lessonProgress.updateMany({
+        where: { id: existing.id, updatedAt: existing.updatedAt },
+        data: { positionSec, maxPositionSec, watchedSec },
+      });
+      if (saved.count === 0) return null;
+    }
+    // Auto-complete video lessons once most of the video has actually been played (rewatched parts count
+    // again: "played", not "distinct seconds seen").
+    const lengthSec = completionLengthSec(lessonDurationSec, durationSec, maxPositionSec);
+    if (type === 'VIDEO' && !existing?.completedAt && lengthSec > 0 && watchedSec >= lengthSec * WATCHED_RATIO_FOR_COMPLETION) {
+      return this.complete(user, lessonId, { courseId, access, type });
     }
     return null;
   }
 
-  async complete(user: AuthUser, lessonId: string, known?: { courseId: string; access: CourseAccess }): Promise<CompletionDto> {
-    const { courseId, access, type } = known ? { ...known, type: undefined } : await this.requireLessonAccess(user, lessonId);
+  async complete(user: AuthUser, lessonId: string, known?: { courseId: string; access: CourseAccess; type: LessonType }): Promise<CompletionDto> {
+    const { courseId, access, type } = known ?? (await this.requireLessonAccess(user, lessonId));
     if (type === 'QUIZ') throw new AppException(ErrorCode.BAD_REQUEST, HttpStatus.BAD_REQUEST, 'Pass the quiz to complete this lesson');
     await this.prisma.lessonProgress.upsert({
       where: { userId_lessonId: { userId: user.id, lessonId } },
       update: { completedAt: new Date() },
       create: { userId: user.id, lessonId, completedAt: new Date() },
     });
+    return this.recompute(user.id, courseId, access);
+  }
+
+  /** The learner takes a completion back. Watched time starts over, so a video has to be watched again to
+   *  auto-complete. Quizzes stay complete once passed. The course's completion date and any certificate
+   *  already issued are kept (certificates are issued once). */
+  async uncomplete(user: AuthUser, lessonId: string): Promise<CompletionDto> {
+    const { courseId, access, type } = await this.requireLessonAccess(user, lessonId);
+    if (type === 'QUIZ') throw new AppException(ErrorCode.BAD_REQUEST, HttpStatus.BAD_REQUEST, 'A passed quiz stays complete');
+    await this.prisma.lessonProgress.updateMany({ where: { userId: user.id, lessonId }, data: { completedAt: null, watchedSec: 0 } });
     return this.recompute(user.id, courseId, access);
   }
 
@@ -330,6 +358,6 @@ export class LearningService {
     if (!lesson) throw AppException.notFound('Lesson');
     const access = await this.access(user, lesson.section.courseId);
     if (!access) throw new AppException(ErrorCode.NOT_ENROLLED, HttpStatus.FORBIDDEN, 'Not enrolled');
-    return { courseId: lesson.section.courseId, access, type: lesson.type };
+    return { courseId: lesson.section.courseId, access, type: lesson.type, lessonDurationSec: lesson.durationSec };
   }
 }

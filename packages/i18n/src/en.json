@@ -300,6 +300,7 @@
     "qa": "Q&A",
     "markComplete": "Mark as complete",
     "completedLabel": "Completed",
+    "markIncomplete": "Mark as not complete",
     "next": "Next lesson",
     "prev": "Previous",
     "back": "Back to course",

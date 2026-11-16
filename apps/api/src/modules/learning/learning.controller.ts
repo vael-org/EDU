@@ -1,4 +1,4 @@
-import { Controller, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
+import { Controller, Delete, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { SaveProgressSchema, SubmitQuizSchema } from '@edu/shared';
 import type { z } from 'zod';
@@ -46,6 +46,13 @@ export class LearningController {
   @ApiOperation({ summary: 'markLessonComplete' })
   complete(@CurrentUser() u: AuthUser, @Param('id') id: string) {
     return this.learning.complete(u, id);
+  }
+
+  @Delete('lessons/:id/complete')
+  @Authenticated()
+  @ApiOperation({ summary: 'unmarkLessonComplete (not for quizzes; an issued certificate stays valid)' })
+  uncomplete(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+    return this.learning.uncomplete(u, id);
   }
 
   @Post('quizzes/:id/attempts')

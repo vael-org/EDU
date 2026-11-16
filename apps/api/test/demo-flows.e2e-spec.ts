@@ -52,6 +52,17 @@ describe('Demo flows (e2e)', () => {
   afterAll(async () => ctx.close());
   beforeEach(async () => resetDb(ctx));
 
+  /** Plays a video like the web player: a progress report every 15 s of real time. Time passing is
+   *  simulated by moving the progress row's last update back 15 s before each report. */
+  const watch = async (auth: Record<string, string>, lessonId: string, from: number, to: number, durationSec = 100) => {
+    let last: { status: number; body: unknown } | undefined;
+    for (let pos = from; pos <= to; pos += 15) {
+      await ctx.prisma.lessonProgress.updateMany({ where: { lessonId }, data: { updatedAt: new Date(Date.now() - 15_000) } });
+      last = await ctx.http().post(`/v1/lessons/${lessonId}/progress`).set(auth).send({ positionSec: pos, durationSec });
+    }
+    return last!;
+  };
+
   const setup = async () => {
     const instructor = await createUser(ctx, { email: 'teach@test.local', role: 'INSTRUCTOR', name: 'Teacher' });
     await createUser(ctx, { email: 'learn@test.local', name: 'Learner' });
@@ -321,7 +332,7 @@ describe('Demo flows (e2e)', () => {
       expect(JSON.stringify(quizView.body)).not.toContain('isCorrect');
 
       // watching 90% completes the video lesson
-      const watched = await ctx.http().post(`/v1/lessons/${videoLesson!.id}/progress`).set(learner.auth).send({ positionSec: 95, durationSec: 100 });
+      const watched = await watch(learner.auth, videoLesson!.id, 0, 95);
       expect(watched.body).toMatchObject({ progressPercent: 50, courseCompleted: false });
 
       const fail = await ctx.http().post(`/v1/quizzes/${quizLesson!.quiz!.id}/attempts`).set(learner.auth).send({ answers: { [question.id]: [wrong] } });
@@ -339,6 +350,104 @@ describe('Demo flows (e2e)', () => {
 
       const curriculum = await ctx.http().get(`/v1/learn/${course.slug}`).set(learner.auth);
       expect(curriculum.body).toMatchObject({ access: 'enrolled', progressPercent: 100, certificateSerial: pass.body.certificateSerial });
+    });
+
+    it('progress on a quiz lesson never completes it; only a passed attempt does', async () => {
+      const { instructor, learner } = await setup();
+      const course = await seedCourse(ctx, instructor.id, { free: true });
+      await ctx.http().post(`/v1/courses/${course.id}/enroll`).set(learner.auth);
+      const [videoLesson, quizLesson] = course.sections[0]!.lessons;
+      const question = quizLesson!.quiz!.questions[0]!;
+      const right = question.options.find((o) => o.isCorrect)!.id;
+      const learnerRow = await ctx.prisma.user.findUniqueOrThrow({ where: { email: 'learn@test.local' } });
+
+      expect(await watch(learner.auth, videoLesson!.id, 0, 95)).toMatchObject({ body: { progressPercent: 50 } });
+
+      // a "watched to the end" report on the quiz lesson must not count as passing it
+      const skipped = await ctx.http().post(`/v1/lessons/${quizLesson!.id}/progress`).set(learner.auth).send({ positionSec: 100, durationSec: 100 });
+      expect(skipped.status).toBe(200);
+      expect(skipped.body?.courseCompleted ?? false).toBe(false);
+      const quizProgress = await ctx.prisma.lessonProgress.findUnique({ where: { userId_lessonId: { userId: learnerRow.id, lessonId: quizLesson!.id } } });
+      expect(quizProgress?.completedAt ?? null).toBeNull();
+      expect(await ctx.prisma.certificate.count({ where: { userId: learnerRow.id } })).toBe(0);
+      const enrollment = await ctx.prisma.enrollment.findUniqueOrThrow({ where: { userId_courseId: { userId: learnerRow.id, courseId: course.id } } });
+      expect(enrollment.completedAt).toBeNull();
+
+      // marking it complete directly is refused too
+      expect((await ctx.http().post(`/v1/lessons/${quizLesson!.id}/complete`).set(learner.auth)).status).toBe(400);
+
+      // passing the quiz still completes the course and issues the certificate
+      const pass = await ctx.http().post(`/v1/quizzes/${quizLesson!.quiz!.id}/attempts`).set(learner.auth).send({ answers: { [question.id]: [right] } });
+      expect(pass.body).toMatchObject({ passed: true, progressPercent: 100, courseCompleted: true });
+      expect(await ctx.prisma.certificate.count({ where: { userId: learnerRow.id } })).toBe(1);
+    });
+
+    it('skipping ahead in a video never completes it; only time actually watched counts', async () => {
+      const { instructor, learner } = await setup();
+      const course = await seedCourse(ctx, instructor.id, { free: true });
+      await ctx.http().post(`/v1/courses/${course.id}/enroll`).set(learner.auth);
+      const videoId = course.sections[0]!.lessons[0]!.id;
+      const learnerRow = await ctx.prisma.user.findUniqueOrThrow({ where: { email: 'learn@test.local' } });
+      const progress = () => ctx.prisma.lessonProgress.findUniqueOrThrow({ where: { userId_lessonId: { userId: learnerRow.id, lessonId: videoId } } });
+
+      // watch 15 s, then jump to 95 % (the next report 15 s later)
+      await watch(learner.auth, videoId, 0, 15);
+      const jumped = await watch(learner.auth, videoId, 95, 95);
+      expect(jumped.status).toBe(200);
+      expect((jumped.body as { progressPercent?: number } | null)?.progressPercent).toBeUndefined();
+      expect(await progress()).toMatchObject({ positionSec: 95, watchedSec: 15, completedAt: null });
+
+      // a single report at the very end, or a client claiming a shorter video, doesn't complete it either
+      await watch(learner.auth, videoId, 100, 100);
+      await watch(learner.auth, videoId, 9, 9, 10);
+      expect((await progress()).completedAt).toBeNull();
+
+      // the same report fired many times at once is credited once at most
+      await ctx.prisma.lessonProgress.updateMany({ where: { lessonId: videoId }, data: { updatedAt: new Date(Date.now() - 15_000) } });
+      const before = (await progress()).watchedSec;
+      await Promise.all(Array.from({ length: 5 }, () => ctx.http().post(`/v1/lessons/${videoId}/progress`).set(learner.auth).send({ positionSec: 24, durationSec: 100 })));
+      expect((await progress()).watchedSec - before).toBe(15);
+
+      // watching from the start does complete it
+      await watch(learner.auth, videoId, 0, 95);
+      expect((await progress()).completedAt).not.toBeNull();
+      expect(await ctx.prisma.enrollment.findUniqueOrThrow({ where: { userId_courseId: { userId: learnerRow.id, courseId: course.id } } })).toMatchObject({ progressPercent: 50 });
+    });
+
+    it('a learner can unmark a lesson; quizzes stay complete; an issued certificate stays valid', async () => {
+      const { instructor, learner } = await setup();
+      const course = await seedCourse(ctx, instructor.id, { free: true });
+      await ctx.http().post(`/v1/courses/${course.id}/enroll`).set(learner.auth);
+      const [videoLesson, quizLesson] = course.sections[0]!.lessons;
+      const question = quizLesson!.quiz!.questions[0]!;
+      const right = question.options.find((o) => o.isCorrect)!.id;
+      const learnerRow = await ctx.prisma.user.findUniqueOrThrow({ where: { email: 'learn@test.local' } });
+      const videoProgress = () => ctx.prisma.lessonProgress.findUniqueOrThrow({ where: { userId_lessonId: { userId: learnerRow.id, lessonId: videoLesson!.id } } });
+
+      // watched to completion, then unmarked: progress drops and watched time starts over
+      await watch(learner.auth, videoLesson!.id, 0, 95);
+      const unmarked = await ctx.http().delete(`/v1/lessons/${videoLesson!.id}/complete`).set(learner.auth);
+      expect(unmarked.status).toBe(200);
+      expect(unmarked.body).toMatchObject({ progressPercent: 0, courseCompleted: false });
+      expect(await videoProgress()).toMatchObject({ completedAt: null, watchedSec: 0 });
+      // the next progress report doesn't tick it again by itself
+      await watch(learner.auth, videoLesson!.id, 15, 15);
+      expect((await videoProgress()).completedAt).toBeNull();
+
+      // complete the course, then unmark: the quiz can't be unmarked, the certificate stays valid
+      await ctx.http().post(`/v1/lessons/${videoLesson!.id}/complete`).set(learner.auth);
+      const pass = await ctx.http().post(`/v1/quizzes/${quizLesson!.quiz!.id}/attempts`).set(learner.auth).send({ answers: { [question.id]: [right] } });
+      expect(pass.body).toMatchObject({ courseCompleted: true });
+      expect((await ctx.http().delete(`/v1/lessons/${quizLesson!.id}/complete`).set(learner.auth)).status).toBe(400);
+      const again = await ctx.http().delete(`/v1/lessons/${videoLesson!.id}/complete`).set(learner.auth);
+      expect(again.body).toMatchObject({ progressPercent: 50, courseCompleted: false, certificateSerial: pass.body.certificateSerial });
+      expect((await ctx.http().get(`/v1/certificates/${pass.body.certificateSerial}`)).body).toMatchObject({ valid: true });
+
+      // only enrolled learners, and only when signed in
+      await createUser(ctx, { email: 'other@test.local' });
+      const other = await login(ctx, 'other@test.local');
+      expect((await ctx.http().delete(`/v1/lessons/${videoLesson!.id}/complete`).set(other.auth)).body.error.code).toBe('NOT_ENROLLED');
+      expect((await ctx.http().delete(`/v1/lessons/${videoLesson!.id}/complete`)).status).toBe(401);
     });
 
     it('reviews update the course rating; Q&A notifies and marks instructor answers', async () => {
