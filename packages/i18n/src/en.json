@@ -50,6 +50,7 @@
     "FORBIDDEN": "You don't have permission to do that.",
     "NOT_FOUND": "Not found.",
     "RATE_LIMITED": "Too many attempts. Please wait a moment and try again.",
+    "TRY_AGAIN": "The service is busy. Please try again in a moment.",
     "INTERNAL_ERROR": "Something went wrong. Please try again.",
     "NETWORK": "No connection. Check your internet and try again.",
     "INVALID_CREDENTIALS": "Incorrect email/phone or password.",
