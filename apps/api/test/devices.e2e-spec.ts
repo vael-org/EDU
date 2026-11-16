@@ -62,6 +62,22 @@ describe('Device limit (e2e)', () => {
     expect(await ctx.prisma.device.count({ where: { revokedAt: null } })).toBe(2);
   });
 
+  it('many logins from new devices at once never answer with an error page', async () => {
+    for (let round = 0; round < 3; round++) {
+      const email = `crowd${round}@test.local`; // a fresh account each round, so the race for the free slots runs every time
+      await createUser(ctx, { email });
+      const attempts = await Promise.all(
+        Array.from({ length: 8 }, () => ctx.http().post('/v1/auth/login').send({ identifier: email, password: PASSWORD, device: device('WEB') })),
+      );
+      const statuses = attempts.map((r) => r.status);
+      // signed in, device limit reached, or "busy, try again": never a 500
+      expect(statuses.every((s) => s === 200 || s === 409 || s === 503)).toBe(true);
+      expect(attempts.filter((r) => r.status === 409).every((r) => r.body.error.code === 'DEVICE_LIMIT_REACHED')).toBe(true);
+      expect(attempts.filter((r) => r.status === 503).every((r) => r.body.error.code === 'TRY_AGAIN' && r.headers['retry-after'] === '1')).toBe(true);
+      expect(await ctx.prisma.device.count({ where: { user: { email }, revokedAt: null } })).toBeLessThanOrEqual(2);
+    }
+  });
+
   it('lists devices, marks the current one, and revokes another', async () => {
     await createUser(ctx, { email: 'list@test.local' });
     const a = await login(ctx, 'list@test.local', device('IOS'));
