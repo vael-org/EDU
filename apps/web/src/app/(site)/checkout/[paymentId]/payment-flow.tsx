@@ -1,5 +1,5 @@
 'use client';
-import { CheckCircle2, Clock, CreditCard, Loader2, Lock, Upload, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, CreditCard, Loader2, Lock, RefreshCw, Upload, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
@@ -51,6 +51,14 @@ export function PaymentFlow({ payment, qrSvg }: Props) {
     return (
       <Result icon={<XCircle className="h-14 w-14 text-destructive" />} title={t('checkout.failed')} body={t('checkout.failedBody')}>
         <Button asChild size="lg"><Link href="/cart">{t('checkout.tryAgain')}</Link></Button>
+      </Result>
+    );
+  }
+  if (order.status === 'CANCELLED') {
+    // Replaced by a newer checkout for the same course (e.g. another payment method): nothing to pay here.
+    return (
+      <Result icon={<RefreshCw aria-hidden className="h-14 w-14 text-muted-foreground" />} title={t('checkout.replaced')} body={t('checkout.replacedBody')}>
+        <Button asChild size="lg" variant="outline"><Link href="/orders">{t('nav.orders')}</Link></Button>
       </Result>
     );
   }
