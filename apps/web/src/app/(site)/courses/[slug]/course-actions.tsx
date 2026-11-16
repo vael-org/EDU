@@ -1,7 +1,7 @@
 'use client';
 import { Loader2, PlayCircle, ShoppingCart } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import type { CourseDetailDto } from '@edu/shared';
 import { Button } from '@/components/ui/button';
@@ -14,17 +14,23 @@ export function CourseActions({ course, signedIn, firstLessonId }: { course: Cou
   const [busy, setBusy] = useState<string | null>(null);
   const learnHref = `/learn/${course.slug}${firstLessonId ? `/${firstLessonId}` : ''}`;
 
+  // `busy` disables the buttons only after React re-renders; a double click is faster than that.
+  const running = useRef(false);
+
   const run = async (key: string, fn: () => Promise<void>) => {
     if (!signedIn) {
       router.push(`/login?next=/courses/${course.slug}`);
       return;
     }
+    if (running.current) return;
+    running.current = true;
     setBusy(key);
     try {
       await fn();
     } catch (e) {
       toast.error(t(`errors.${e instanceof ClientApiError ? e.code : 'INTERNAL_ERROR'}`));
     } finally {
+      running.current = false;
       setBusy(null);
     }
   };

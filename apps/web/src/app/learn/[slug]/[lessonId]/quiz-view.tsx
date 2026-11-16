@@ -1,6 +1,6 @@
 'use client';
 import { CheckCircle2, Loader2, RotateCcw, XCircle } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import type { LessonDto, QuizResultDto } from '@edu/shared';
 import { Button } from '@/components/ui/button';
@@ -23,7 +23,12 @@ export function QuizView({ quiz, title, canSubmit, onResult }: { quiz: NonNullab
     });
   };
 
+  // `busy` disables the button only after React re-renders; a double click is faster than that.
+  const sending = useRef(false);
+
   const submit = async () => {
+    if (sending.current) return;
+    sending.current = true;
     setBusy(true);
     try {
       const r = await clientApi<QuizResultDto>(`/quizzes/${quiz.id}/attempts`, { method: 'POST', json: { answers } });
@@ -33,6 +38,7 @@ export function QuizView({ quiz, title, canSubmit, onResult }: { quiz: NonNullab
     } catch (e) {
       toast.error(t(`errors.${e instanceof ClientApiError ? e.code : 'INTERNAL_ERROR'}`));
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   };
