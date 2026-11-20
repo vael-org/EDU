@@ -13,14 +13,15 @@ interface I18nValue {
 const Ctx = createContext<I18nValue | null>(null);
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocaleState] = useState<AppLocale>('en');
+  const [locale, setLocaleState] = useState<AppLocale>('nl');
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     void (async () => {
       const saved = await loadLocale();
       const device = getLocales()[0]?.languageCode;
-      setLocaleState(saved === 'my' || saved === 'en' ? saved : device === 'my' ? 'my' : 'en');
+      // Dutch by default; English when saved or when the device is set to English.
+      setLocaleState(saved === 'nl' || saved === 'en' ? saved : device === 'en' ? 'en' : 'nl');
       setReady(true);
     })();
   }, []);

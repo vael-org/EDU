@@ -8,7 +8,7 @@ import { getLocale, getT } from '@/lib/i18n';
 import { PrintButton } from './print-button';
 
 export const metadata = { title: 'Invoice' };
-const PROVIDER: Record<string, string> = { STRIPE: 'Card (Stripe)', KBZPAY: 'KBZPay', BANK_TRANSFER: 'Bank transfer' };
+const PROVIDER: Record<string, string> = { IDEAL: 'iDEAL', STRIPE: 'Card' };
 
 /** downloadInvoice: a print-ready page; "Save as PDF" from the print dialog. */
 export default async function InvoicePage({ params }: { params: { id: string } }) {
@@ -28,7 +28,7 @@ export default async function InvoicePage({ params }: { params: { id: string } }
         <header className="flex flex-wrap items-start justify-between gap-6">
           <div>
             <Logo />
-            <p className="mt-3 text-sm text-muted-foreground">EDU Learning Co., Ltd.<br />No. 1, Kabar Aye Pagoda Road, Yangon</p>
+            <p className="mt-3 text-sm text-muted-foreground">Company name and address<br />(set by the platform owner · demo)</p>
           </div>
           <div className="text-right">
             <h1 className="text-2xl font-bold uppercase tracking-wide">{t('orders.invoice')}</h1>
@@ -39,7 +39,7 @@ export default async function InvoicePage({ params }: { params: { id: string } }
         <div className="mt-10 grid gap-6 text-sm sm:grid-cols-3">
           <div><p className="text-xs uppercase text-muted-foreground">{t('orders.billedTo')}</p><p className="mt-1 font-medium">{o.buyer.name}</p><p className="text-muted-foreground">{o.buyer.email ?? o.buyer.phone}</p></div>
           <div><p className="text-xs uppercase text-muted-foreground">{t('orders.date')}</p><p className="mt-1 font-medium">{formatDate(o.paidAt ?? o.createdAt, locale)}</p></div>
-          <div><p className="text-xs uppercase text-muted-foreground">{t('orders.paidWith')}</p><p className="mt-1 font-medium">{o.payment ? PROVIDER[o.payment.provider] : '—'}</p></div>
+          <div><p className="text-xs uppercase text-muted-foreground">{t('orders.paidWith')}</p><p className="mt-1 font-medium">{o.payment ? (PROVIDER[o.payment.provider] ?? o.payment.provider) : '—'}</p></div>
         </div>
         <table className="mt-10 w-full text-sm">
           <thead className="border-b text-left text-xs uppercase text-muted-foreground"><tr><th className="pb-3 font-medium">{t('orders.item')}</th><th className="pb-3 text-right font-medium">{t('orders.amount')}</th></tr></thead>

@@ -1,4 +1,3 @@
-import { NotoSansMyanmar_400Regular, NotoSansMyanmar_700Bold, useFonts } from '@expo-google-fonts/noto-sans-myanmar';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -13,8 +12,7 @@ void SplashScreen.preventAutoHideAsync();
 function RootNavigator() {
   const { status } = useAuth();
   const { ready } = useI18n();
-  const [fontsLoaded] = useFonts({ NotoSansMyanmar_400Regular, NotoSansMyanmar_700Bold });
-  const loading = status === 'loading' || !ready || !fontsLoaded;
+  const loading = status === 'loading' || !ready;
 
   useEffect(() => {
     if (!loading) void SplashScreen.hideAsync();

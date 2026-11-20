@@ -36,7 +36,7 @@ export default async function AdminCourses({ searchParams }: { searchParams: { s
               <div className="w-40 shrink-0 overflow-hidden rounded-md"><CourseCover title={c.title} slug={c.slug} icon={c.category?.icon} src={c.thumbnailUrl} size="sm" /></div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2"><p className="font-semibold">{c.title}</p><StatusBadge status={c.status} /></div>
-                <p className="text-sm text-muted-foreground">{c.instructor.name} · {c.category?.nameEn ?? 'No category'} · {c.lessonCount} lessons · {c.isFree ? 'Free' : `${formatMoney(c.priceUsd, 'USD')} / ${formatMoney(c.priceMmk, 'MMK')}`}</p>
+                <p className="text-sm text-muted-foreground">{c.instructor.name} · {c.category?.nameEn ?? 'No category'} · {c.lessonCount} lessons · {c.isFree ? 'Free' : formatMoney(c.priceEur)}</p>
                 {c.submittedAt && <p className="text-xs text-muted-foreground">Submitted {formatDate(c.submittedAt)}</p>}
                 {c.rejectionReason && <p className="mt-1 text-xs text-destructive">Reason: {c.rejectionReason}</p>}
               </div>

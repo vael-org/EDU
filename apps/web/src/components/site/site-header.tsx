@@ -5,7 +5,6 @@ import type { CartDto } from '@edu/shared';
 import { Logo } from '@/components/logo';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';
-import { getCurrency } from '@/lib/currency';
 import { getT } from '@/lib/i18n';
 import { getViewer } from '@/lib/me';
 import { NotificationsBell } from './notifications-bell';
@@ -16,7 +15,6 @@ import { UserMenu } from './user-menu';
 export async function SiteHeader() {
   const t = getT();
   const viewer = await getViewer();
-  const currency = getCurrency();
   const [cart, notes, chats] = viewer
     ? await Promise.all([
         api<CartDto>('/cart').catch(() => null),
@@ -38,7 +36,7 @@ export async function SiteHeader() {
           <SearchBox placeholder={t('nav.search')} className="hidden flex-1 sm:block lg:max-w-xl" />
         </Suspense>
         <div className="ml-auto flex items-center gap-1">
-          <PrefsSwitcher currency={currency} />
+          <PrefsSwitcher />
           {viewer ? (
             <>
               {(viewer.role === 'INSTRUCTOR' || viewer.role === 'ADMIN') && (

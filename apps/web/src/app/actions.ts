@@ -7,15 +7,10 @@ import { COOKIE } from '@/lib/config';
 
 const YEAR = 60 * 60 * 24 * 365;
 
-export async function setLocaleAction(locale: 'en' | 'my') {
-  cookies().set(COOKIE.locale, locale === 'my' ? 'my' : 'en', { path: '/', maxAge: YEAR, sameSite: 'lax' });
+export async function setLocaleAction(locale: 'en' | 'nl') {
+  cookies().set(COOKIE.locale, locale === 'en' ? 'en' : 'nl', { path: '/', maxAge: YEAR, sameSite: 'lax' });
   // Keep the account's preferred language (emails, push) in sync when signed in.
-  await api('/me', { method: 'PATCH', json: { locale: locale === 'my' ? 'MY' : 'EN' } }).catch(() => undefined);
-  revalidatePath('/', 'layout');
-}
-
-export async function setCurrencyAction(currency: 'USD' | 'MMK') {
-  cookies().set(COOKIE.currency, currency === 'MMK' ? 'MMK' : 'USD', { path: '/', maxAge: YEAR, sameSite: 'lax' });
+  await api('/me', { method: 'PATCH', json: { locale: locale === 'en' ? 'EN' : 'NL' } }).catch(() => undefined);
   revalidatePath('/', 'layout');
 }
 

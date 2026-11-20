@@ -34,7 +34,7 @@ export default async function StudioCourses() {
                 </div>
                 <div className="hidden text-right text-sm sm:block">
                   <p className="font-medium tabular-nums">{c.enrollmentCount} students</p>
-                  <p className="text-xs text-muted-foreground">{c.isFree ? 'Free' : `${formatMoney(c.priceUsd, 'USD')} · ${formatMoney(c.priceMmk, 'MMK')}`}</p>
+                  <p className="text-xs text-muted-foreground">{c.isFree ? 'Free' : formatMoney(c.priceEur)}</p>
                 </div>
                 <StatusBadge status={c.status} />
               </Card>

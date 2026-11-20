@@ -42,7 +42,7 @@ export function DetailsForm({ course, categories, mutate, locked }: { course: Ed
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="space-y-2"><Label htmlFor="categoryId">Category</Label><Select id="categoryId" name="categoryId" defaultValue={course.categoryId ?? ''}><option value="">Choose…</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.nameEn}</option>)}</Select></div>
               <div className="space-y-2"><Label htmlFor="level">Level</Label><Select id="level" name="level" defaultValue={course.level}><option value="BEGINNER">Beginner</option><option value="INTERMEDIATE">Intermediate</option><option value="ADVANCED">Advanced</option><option value="ALL_LEVELS">All levels</option></Select></div>
-              <div className="space-y-2"><Label htmlFor="language">Language</Label><Select id="language" name="language" defaultValue={course.language}><option value="EN">English</option><option value="MY">Myanmar</option></Select></div>
+              <div className="space-y-2"><Label htmlFor="language">Language</Label><Select id="language" name="language" defaultValue={course.language}><option value="NL">Dutch</option><option value="EN">English</option></Select></div>
             </div>
             <div className="space-y-2"><Label htmlFor="description">Description (Markdown)</Label><Textarea id="description" name="description" defaultValue={course.description} className="min-h-[180px]" /></div>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -85,20 +85,16 @@ export function PricingForm({ course, mutate, locked }: { course: EditorCourse; 
           const isFree = f.get('isFree') === 'on';
           const ok = await mutate(`/instructor/courses/${course.id}`, 'PATCH', {
             isFree,
-            priceUsd: isFree ? 0 : Math.round(Number(f.get('usd') || 0) * 100),
-            priceMmk: isFree ? 0 : Math.round(Number(f.get('mmk') || 0)),
+            priceEur: isFree ? 0 : Math.round(Number(f.get('eur') || 0) * 100),
           });
           if (ok) toast.success('Pricing saved');
         }}
       >
         <fieldset disabled={locked} className="space-y-5">
           <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" name="isFree" defaultChecked={course.isFree} className="h-4 w-4" /> Free course</label>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2"><Label htmlFor="usd">Price in US Dollars</Label><div className="relative"><span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">$</span><Input id="usd" name="usd" type="number" step="0.01" min={0} defaultValue={(course.priceUsd / 100).toFixed(2)} className="pl-7" /></div></div>
-            <div className="space-y-2"><Label htmlFor="mmk">Price in Myanmar Kyat</Label><div className="relative"><Input id="mmk" name="mmk" type="number" step="500" min={0} defaultValue={course.priceMmk} className="pr-10" /><span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">Ks</span></div></div>
-          </div>
+          <div className="max-w-xs space-y-2"><Label htmlFor="eur">Price in euros</Label><div className="relative"><span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">€</span><Input id="eur" name="eur" type="number" step="0.01" min={0} defaultValue={(course.priceEur / 100).toFixed(2)} className="pl-7" /></div></div>
           <p className="rounded-md bg-secondary px-3 py-2 text-xs text-muted-foreground">
-            You receive 70% of each sale (platform fee 30%). At the current price you earn {formatMoney(Math.floor(course.priceUsd * 0.7), 'USD')} or {formatMoney(Math.floor(course.priceMmk * 0.7), 'MMK')} per student.
+            You receive 70% of each sale (platform fee 30%). At the current price you earn {formatMoney(Math.floor(course.priceEur * 0.7))} per student.
           </p>
           <Button type="submit">Save pricing</Button>
         </fieldset>

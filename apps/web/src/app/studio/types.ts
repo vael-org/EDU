@@ -1,9 +1,9 @@
 import type { CourseCardDto } from '@edu/shared';
 
 export interface StudioStats {
-  totals: { students: number; courses: number; published: number; avgRating: number; lifetimeEarningsUsd: number; availableUsd: number; pendingUsd: number; newStudents30d: number };
-  series: { date: string; enrollments: number; earningsUsd: number }[];
-  courses: { id: string; title: string; slug: string; status: string; students: number; rating: number; ratingCount: number; earningsUsd: number; avgProgress: number; completions: number }[];
+  totals: { students: number; courses: number; published: number; avgRating: number; lifetimeEarnings: number; available: number; pending: number; newStudents30d: number };
+  series: { date: string; enrollments: number; earnings: number }[];
+  courses: { id: string; title: string; slug: string; status: string; students: number; rating: number; ratingCount: number; earnings: number; avgProgress: number; completions: number }[];
 }
 
 export type StudioCourse = CourseCardDto & { rejectionReason: string | null; updatedAt: string };

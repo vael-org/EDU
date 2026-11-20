@@ -62,7 +62,7 @@ export default async function CoursePage({ params }: { params: { slug: string } 
           <div className="space-y-4">
             {course.category && (
               <Link href={`/courses?category=${course.category.slug}`} className="text-sm font-medium text-indigo-300 hover:underline">
-                {locale === 'my' ? course.category.nameMy : course.category.nameEn}
+                {locale === 'nl' ? course.category.nameNl || course.category.nameEn : course.category.nameEn}
               </Link>
             )}
             <h1 className="text-3xl font-bold tracking-tight md:text-4xl">{course.title}</h1>

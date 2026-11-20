@@ -10,7 +10,7 @@ import { getLocale, getT } from '@/lib/i18n';
 
 export const metadata = { title: 'Purchase history' };
 
-const PROVIDER: Record<string, string> = { STRIPE: 'Card', KBZPAY: 'KBZPay', BANK_TRANSFER: 'Bank transfer' };
+const PROVIDER: Record<string, string> = { IDEAL: 'iDEAL', STRIPE: 'Card' };
 
 export default async function OrdersPage() {
   const t = getT();
@@ -32,7 +32,7 @@ export default async function OrdersPage() {
                 <tr key={o.id} className="align-top">
                   <td className="p-4">{o.items.map((i) => <Link key={i.courseId} href={`/courses/${i.slug}`} className="block font-medium hover:text-primary">{i.title}</Link>)}</td>
                   <td className="whitespace-nowrap p-4 text-muted-foreground">{formatDate(o.createdAt, locale)}</td>
-                  <td className="p-4">{o.payment ? PROVIDER[o.payment.provider] : '—'}</td>
+                  <td className="p-4">{o.payment ? (PROVIDER[o.payment.provider] ?? o.payment.provider) : '—'}</td>
                   <td className="p-4"><StatusBadge status={o.status} /></td>
                   <td className="whitespace-nowrap p-4 text-right font-semibold tabular-nums">{formatMoney(o.total, o.currency)}</td>
                   <td className="p-4 text-right">

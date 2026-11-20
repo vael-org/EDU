@@ -5,7 +5,6 @@ export const COOKIE = {
   refresh: 'edu_rt',
   device: 'edu_did',
   locale: 'edu_locale',
-  currency: 'edu_currency',
 } as const;
 
 const secure = process.env.NODE_ENV === 'production';

@@ -4,7 +4,6 @@ import type { UserDto } from '@edu/shared';
 import { Logo } from '@/components/logo';
 import { PrefsSwitcher } from '@/components/site/prefs-switcher';
 import { UserMenu } from '@/components/site/user-menu';
-import { getCurrency } from '@/lib/currency';
 import { ConsoleNav, type NavItem } from './console-nav';
 
 export function ConsoleShell({ user, title, nav, children }: { user: UserDto; title: string; nav: NavItem[]; children: ReactNode }) {
@@ -15,7 +14,7 @@ export function ConsoleShell({ user, title, nav, children }: { user: UserDto; ti
         <span className="rounded-md bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">{title}</span>
         <div className="ml-auto flex items-center gap-2">
           <Link href="/" className="hidden text-sm text-muted-foreground hover:text-foreground sm:block">← Site</Link>
-          <PrefsSwitcher currency={getCurrency()} />
+          <PrefsSwitcher />
           <UserMenu user={user} />
         </div>
       </header>

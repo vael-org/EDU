@@ -1,5 +1,5 @@
 'use client';
-import { CheckCircle2, Clock, CreditCard, Loader2, Lock, RefreshCw, Upload, XCircle } from 'lucide-react';
+import { CheckCircle2, CreditCard, Landmark, Loader2, Lock, RefreshCw, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
@@ -14,11 +14,10 @@ import { ClientApiError, clientApi } from '@/lib/client-api';
 import { formatMoney } from '@/lib/format';
 
 interface Props {
-  payment: { id: string; provider: 'STRIPE' | 'KBZPAY' | 'BANK_TRANSFER'; status: string; amount: number; currency: 'USD' | 'MMK'; providerRef: string | null; order: OrderDto };
-  qrSvg: string | null;
+  payment: { id: string; provider: string; status: string; amount: number; currency: string; providerRef: string | null; order: OrderDto };
 }
 
-export function PaymentFlow({ payment, qrSvg }: Props) {
+export function PaymentFlow({ payment }: Props) {
   const t = useT();
   const router = useRouter();
   const [order, setOrder] = useState(payment.order);
@@ -62,32 +61,12 @@ export function PaymentFlow({ payment, qrSvg }: Props) {
       </Result>
     );
   }
-  if (order.status === 'AWAITING_APPROVAL') {
-    return (
-      <Result icon={<Clock className="h-14 w-14 text-warning" />} title={t('checkout.awaiting')} body={t('checkout.awaitingBody')}>
-        <Button asChild size="lg" variant="outline"><Link href="/orders">{t('nav.orders')}</Link></Button>
-      </Result>
-    );
-  }
-
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
       <Card className="p-6 md:p-8">
         <p className="mb-6 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200">{t('checkout.demo')}</p>
         {payment.provider === 'STRIPE' && <CardForm amount={amount} busy={busy} onPay={() => simulate('success')} onDecline={() => simulate('fail')} />}
-        {payment.provider === 'KBZPAY' && (
-          <div className="flex flex-col items-center gap-5 text-center">
-            <div className="flex items-center gap-2 text-lg font-semibold"><span className="rounded bg-blue-700 px-2 py-0.5 text-sm font-bold text-white">KBZPay</span> {t('checkout.scanQr')}</div>
-            <div className="rounded-2xl border-4 border-blue-700 bg-white p-3 shadow-lg" dangerouslySetInnerHTML={{ __html: qrSvg ?? '' }} style={{ width: 240, height: 240 }} aria-label="KBZPay QR code" role="img" />
-            <p className="text-3xl font-bold tabular-nums">{amount}</p>
-            <p className="max-w-sm text-sm text-muted-foreground">{t('checkout.scanQrBody')}</p>
-            <Button size="lg" onClick={() => simulate('success')} disabled={busy} className="bg-blue-700 hover:bg-blue-800">
-              {busy && <Loader2 className="h-4 w-4 animate-spin" />} {t('checkout.confirmApp')}
-            </Button>
-            <button type="button" className="text-xs text-muted-foreground underline" onClick={() => simulate('fail')} disabled={busy}>{t('checkout.simulateDecline')}</button>
-          </div>
-        )}
-        {payment.provider === 'BANK_TRANSFER' && <BankTransfer paymentId={payment.id} amount={amount} reference={order.id.slice(-8).toUpperCase()} onDone={setOrder} />}
+        {payment.provider === 'IDEAL' && <Ideal amount={amount} busy={busy} onPay={() => simulate('success')} onDecline={() => simulate('fail')} />}
       </Card>
       <OrderSummary order={order} />
     </div>
@@ -103,7 +82,6 @@ function CardForm({ amount, busy, onPay, onDecline }: { amount: string; busy: bo
         <span className="flex gap-1 text-[10px] font-bold">
           <span className="rounded bg-[#1a1f71] px-1.5 py-0.5 text-white">VISA</span>
           <span className="rounded bg-[#eb001b] px-1.5 py-0.5 text-white">MC</span>
-          <span className="rounded bg-[#0e4c96] px-1.5 py-0.5 text-white">JCB</span>
         </span>
       </div>
       <div className="space-y-2"><Label htmlFor="cc">{t('checkout.cardNumber')}</Label><Input id="cc" inputMode="numeric" autoComplete="cc-number" defaultValue="4242 4242 4242 4242" /></div>
@@ -116,53 +94,25 @@ function CardForm({ amount, busy, onPay, onDecline }: { amount: string; busy: bo
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />} {busy ? t('checkout.processing') : t('checkout.pay', { amount })}
       </Button>
       <button type="button" className="w-full text-center text-xs text-muted-foreground underline" onClick={onDecline} disabled={busy}>{t('checkout.simulateDecline')}</button>
-      <p className="text-center text-xs text-muted-foreground">Powered by Stripe (simulated)</p>
     </form>
   );
 }
 
-function BankTransfer({ paymentId, amount, reference, onDone }: { paymentId: string; amount: string; reference: string; onDone: (o: OrderDto) => void }) {
+/** Simulated iDEAL: in production the button redirects to the bank and the provider's webhook confirms. */
+function Ideal({ amount, busy, onPay, onDecline }: { amount: string; busy: boolean; onPay: () => void; onDecline: () => void }) {
   const t = useT();
-  const [busy, setBusy] = useState(false);
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-lg font-semibold">{t('checkout.bankTitle')}</h2>
-        <dl className="mt-4 grid grid-cols-[140px_1fr] gap-y-2 rounded-lg bg-secondary/60 p-4 text-sm">
-          <dt className="text-muted-foreground">{t('checkout.bankLabel')}</dt><dd className="font-medium">KBZ Bank</dd>
-          <dt className="text-muted-foreground">{t('checkout.accountName')}</dt><dd className="font-medium">EDU Learning Co., Ltd.</dd>
-          <dt className="text-muted-foreground">{t('checkout.accountNo')}</dt><dd className="font-mono font-medium">0123 4567 8901</dd>
-          <dt className="text-muted-foreground">{t('checkout.amount')}</dt><dd className="font-semibold tabular-nums">{amount}</dd>
-          <dt className="text-muted-foreground">{t('checkout.reference')}</dt><dd className="font-mono font-medium">EDU-{reference}</dd>
-        </dl>
-      </div>
-      <form
-        className="space-y-4"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          setBusy(true);
-          try {
-            onDone(await clientApi<OrderDto>(`/payments/${paymentId}/proof`, { method: 'POST', body: new FormData(e.currentTarget) }));
-          } catch (err) {
-            toast.error(t(`errors.${err instanceof ClientApiError ? err.code : 'INTERNAL_ERROR'}`));
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        <div className="space-y-2">
-          <Label htmlFor="file">{t('checkout.uploadReceipt')}</Label>
-          <label htmlFor="file" className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed p-6 text-sm text-muted-foreground hover:border-primary/50 hover:bg-accent/30">
-            <Upload className="h-6 w-6" /> JPEG · PNG · WebP
-            <input id="file" name="file" type="file" accept="image/jpeg,image/png,image/webp" required className="text-xs" />
-          </label>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-2"><Label htmlFor="transferRef">{t('checkout.transferRef')}</Label><Input id="transferRef" name="transferRef" required minLength={3} placeholder="KBZ-20261115-…" /></div>
-          <div className="space-y-2"><Label htmlFor="bankName">{t('checkout.bankName')}</Label><Input id="bankName" name="bankName" placeholder="KBZ / AYA / CB" /></div>
-        </div>
-        <Button type="submit" size="lg" className="w-full" disabled={busy}>{busy && <Loader2 className="h-4 w-4 animate-spin" />} {t('checkout.submitReceipt')}</Button>
-      </form>
+    <div className="space-y-5">
+      <h2 className="flex items-center gap-2 text-lg font-semibold"><Landmark className="h-5 w-5" /> {t('checkout.idealTitle')}</h2>
+      <p className="text-sm text-muted-foreground">{t('checkout.idealBody')}</p>
+      <dl className="flex items-center justify-between rounded-lg bg-secondary/60 p-4 text-sm">
+        <dt className="text-muted-foreground">{t('checkout.amount')}</dt>
+        <dd className="font-semibold tabular-nums">{amount}</dd>
+      </dl>
+      <Button size="lg" className="w-full" onClick={onPay} disabled={busy}>
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />} {busy ? t('checkout.processing') : t('checkout.idealPay', { amount })}
+      </Button>
+      <button type="button" className="w-full text-center text-xs text-muted-foreground underline" onClick={onDecline} disabled={busy}>{t('checkout.simulateDecline')}</button>
     </div>
   );
 }

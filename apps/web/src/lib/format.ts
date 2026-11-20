@@ -1,13 +1,11 @@
-import type { Currency } from '@edu/shared';
-
-/** USD amounts are cents; MMK amounts are whole kyat. */
-export function formatMoney(amount: number, currency: Currency) {
-  if (currency === 'USD') return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount / 100);
-  return `${new Intl.NumberFormat('en-US').format(amount)} Ks`;
+/** Euro amounts are cents, shown the Dutch way: "€ 12,50". Orders from an earlier market may carry a legacy currency code. */
+export function formatMoney(amount: number, currency: string = 'EUR') {
+  if (currency !== 'EUR') return `${new Intl.NumberFormat('nl-NL').format(amount)} ${currency}`;
+  return new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(amount / 100);
 }
 
-export function formatCompactUsd(cents: number) {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: cents >= 1_000_000 ? 'compact' : 'standard', maximumFractionDigits: cents >= 1_000_000 ? 1 : 0 }).format(cents / 100);
+export function formatCompactEur(cents: number) {
+  return new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', notation: cents >= 1_000_000 ? 'compact' : 'standard', maximumFractionDigits: cents >= 1_000_000 ? 1 : 0 }).format(cents / 100);
 }
 
 export function formatDuration(sec: number) {
@@ -23,8 +21,8 @@ export function formatClock(sec: number) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-export function formatDate(iso: string, locale: 'en' | 'my' = 'en') {
-  return new Intl.DateTimeFormat(locale === 'my' ? 'my-MM' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
+export function formatDate(iso: string, locale: 'nl' | 'en' = 'nl') {
+  return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
 }
 
 export function formatNumber(n: number) {

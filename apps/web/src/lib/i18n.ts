@@ -4,7 +4,8 @@ import { messages, translate, type AppLocale } from '@edu/i18n';
 import { COOKIE } from './config';
 
 export function getLocale(): AppLocale {
-  return cookies().get(COOKIE.locale)?.value === 'my' ? 'my' : 'en';
+  // Dutch by default; English when chosen.
+  return cookies().get(COOKIE.locale)?.value === 'en' ? 'en' : 'nl';
 }
 
 export function getT() {

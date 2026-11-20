@@ -73,7 +73,7 @@ export async function registerAction(_prev: AuthState, form: FormData): Promise<
     sent = await api<OtpSentResponse>('/auth/register', {
       method: 'POST',
       token: '',
-      json: { name: form.get('name'), identifier: form.get('identifier'), password: form.get('password'), locale: getLocale() === 'my' ? 'MY' : 'EN' },
+      json: { name: form.get('name'), identifier: form.get('identifier'), password: form.get('password'), locale: getLocale() === 'en' ? 'EN' : 'NL' },
     });
   } catch (e) {
     return fail(e);
