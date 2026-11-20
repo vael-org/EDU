@@ -29,11 +29,11 @@ describe('Auth (e2e)', () => {
       expect(me.body.name).toBe('New User');
     });
 
-    it('registers with a Myanmar phone number in local format and sends an SMS', async () => {
-      const reg = await ctx.http().post('/v1/auth/register').send({ identifier: '09 781 234 567', password: 'abc12345', name: 'Ma Su', locale: 'MY' });
+    it('registers with a Dutch mobile number in local format and sends an SMS', async () => {
+      const reg = await ctx.http().post('/v1/auth/register').send({ identifier: '06 12345678', password: 'abc12345', name: 'Sanne', locale: 'NL' });
       expect(reg.status).toBe(201);
       expect(reg.body.channel).toBe('SMS');
-      expect(ctx.otps.sent[0]).toMatchObject({ to: '+959781234567', channel: 'SMS', locale: 'MY', purpose: 'REGISTER' });
+      expect(ctx.otps.sent[0]).toMatchObject({ to: '+31612345678', channel: 'SMS', locale: 'NL', purpose: 'REGISTER' });
     });
 
     it('refuses to register a verified email again', async () => {
@@ -83,9 +83,9 @@ describe('Auth (e2e)', () => {
   describe('login', () => {
     it('logs in with email (case-insensitive) and with phone', async () => {
       await createUser(ctx, { email: 'mix@test.local' });
-      await createUser(ctx, { phone: '+959790000001' });
+      await createUser(ctx, { phone: '+31612000001' });
       expect((await login(ctx, 'MIX@test.local')).user.email).toBe('mix@test.local');
-      expect((await login(ctx, '09790000001')).user.phone).toBe('+959790000001');
+      expect((await login(ctx, '0612000001')).user.phone).toBe('+31612000001');
     });
 
     it('gives the same error for unknown accounts and wrong passwords', async () => {
@@ -107,13 +107,13 @@ describe('Auth (e2e)', () => {
     });
 
     it('supports passwordless login with a LOGIN code', async () => {
-      await createUser(ctx, { phone: '+959790000002' });
-      const send = await ctx.http().post('/v1/auth/otp/send').send({ identifier: '09790000002', purpose: 'LOGIN' });
+      await createUser(ctx, { phone: '+31612000002' });
+      const send = await ctx.http().post('/v1/auth/otp/send').send({ identifier: '0612000002', purpose: 'LOGIN' });
       expect(send.status).toBe(202);
-      const code = ctx.otps.lastCode('+959790000002');
-      const res = await ctx.http().post('/v1/auth/login/otp').send({ identifier: '09790000002', code, device: device('ANDROID') });
+      const code = ctx.otps.lastCode('+31612000002');
+      const res = await ctx.http().post('/v1/auth/login/otp').send({ identifier: '0612000002', code, device: device('ANDROID') });
       expect(res.status).toBe(200);
-      expect(res.body.user.phone).toBe('+959790000002');
+      expect(res.body.user.phone).toBe('+31612000002');
     });
 
     it('does not reveal whether an account exists when sending codes', async () => {

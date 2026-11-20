@@ -4,7 +4,7 @@ async function course(ctx: TestContext, instructorId: string, free = false) {
   return ctx.prisma.course.create({
     data: {
       slug: `c-${Math.random().toString(36).slice(2, 8)}`, title: free ? 'Free course' : 'Paid course', description: 'x', instructorId,
-      status: 'PUBLISHED', publishedAt: new Date(), isFree: free, priceUsd: free ? 0 : 1000, priceMmk: free ? 0 : 45000,
+      status: 'PUBLISHED', publishedAt: new Date(), isFree: free, priceEur: free ? 0 : 1000,
       sections: { create: { title: 'S', position: 0, lessons: { create: { title: 'Bad video', type: 'VIDEO', position: 0, durationSec: 60 } } } },
     },
     include: { sections: { include: { lessons: true } } },
@@ -12,7 +12,7 @@ async function course(ctx: TestContext, instructorId: string, free = false) {
 }
 
 async function buy(ctx: TestContext, auth: Record<string, string>, courseId: string) {
-  const co = await ctx.http().post('/v1/checkout').set(auth).send({ currency: 'MMK', provider: 'KBZPAY', courseIds: [courseId] });
+  const co = await ctx.http().post('/v1/checkout').set(auth).send({ currency: 'EUR', provider: 'IDEAL', courseIds: [courseId] });
   await ctx.http().post(`/v1/payments/${co.body.paymentId}/simulate`).set(auth).send({ outcome: 'success' });
 }
 

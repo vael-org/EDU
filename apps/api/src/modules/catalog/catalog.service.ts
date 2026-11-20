@@ -11,8 +11,8 @@ const SORTS: Record<string, Prisma.CourseOrderByWithRelationInput[]> = {
   popular: [{ enrollmentCount: 'desc' }, { ratingAvg: 'desc' }],
   newest: [{ publishedAt: 'desc' }],
   rating: [{ ratingAvg: 'desc' }, { ratingCount: 'desc' }],
-  price_asc: [{ isFree: 'desc' }, { priceUsd: 'asc' }],
-  price_desc: [{ priceUsd: 'desc' }],
+  price_asc: [{ isFree: 'desc' }, { priceEur: 'asc' }],
+  price_desc: [{ priceEur: 'desc' }],
 };
 
 @Injectable()
@@ -28,7 +28,7 @@ export class CatalogService {
       orderBy: { position: 'asc' },
       include: { _count: { select: { courses: { where: { status: 'PUBLISHED', deletedAt: null } } } } },
     });
-    return rows.map((c) => ({ id: c.id, slug: c.slug, nameEn: c.nameEn, nameMy: c.nameMy, icon: c.icon, courseCount: c._count.courses }));
+    return rows.map((c) => ({ id: c.id, slug: c.slug, nameEn: c.nameEn, nameNl: c.nameNl, icon: c.icon, courseCount: c._count.courses }));
   }
 
   async list(q: z.output<typeof ListCoursesQuerySchema>): Promise<Paginated<CourseCardDto>> {

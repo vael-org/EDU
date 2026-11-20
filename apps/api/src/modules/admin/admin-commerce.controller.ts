@@ -12,7 +12,6 @@ const TransactionsQuery = PaginationSchema.extend({
   status: z.enum(['PENDING', 'AWAITING_APPROVAL', 'PAID', 'FAILED', 'CANCELLED', 'REFUNDED', 'PARTIALLY_REFUNDED']).optional(),
 });
 const ReportListQuery = z.object({ status: z.enum(['OPEN', 'RESOLVED', 'DISMISSED']).default('OPEN') });
-const NoteSchema = z.object({ note: z.string().trim().max(500).optional() });
 
 @ApiTags('admin: commerce & moderation')
 @Controller('admin')
@@ -63,25 +62,6 @@ export class AdminCommerceController {
   @HttpCode(HttpStatus.OK)
   unpublish(@CurrentUser() a: AuthUser, @Param('id') id: string, @ZBody(ReasonSchema) b: z.output<typeof ReasonSchema>, @ReqContext() ctx: RequestContext) {
     return this.svc.unpublishCourse(a, id, b.reason, ctx);
-  }
-
-  @Get('payments/pending')
-  @ApiOperation({ summary: 'Bank-transfer receipts waiting for approval' })
-  pending() {
-    return this.svc.pendingProofs();
-  }
-
-  @Post('payment-proofs/:id/approve')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'manualPaymentApproval → enrollment' })
-  approveProof(@CurrentUser() a: AuthUser, @Param('id') id: string, @ZBody(NoteSchema) b: z.output<typeof NoteSchema>, @ReqContext() ctx: RequestContext) {
-    return this.svc.reviewProof(a, id, true, b.note, ctx);
-  }
-
-  @Post('payment-proofs/:id/reject')
-  @HttpCode(HttpStatus.OK)
-  rejectProof(@CurrentUser() a: AuthUser, @Param('id') id: string, @ZBody(NoteSchema) b: z.output<typeof NoteSchema>, @ReqContext() ctx: RequestContext) {
-    return this.svc.reviewProof(a, id, false, b.note, ctx);
   }
 
   @Get('transactions')

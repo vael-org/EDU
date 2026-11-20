@@ -4,7 +4,7 @@ import { CourseCardDto } from '@edu/shared';
 import { StorageService } from '../../infra/storage/storage.service';
 
 export const courseCardInclude = {
-  category: { select: { slug: true, nameEn: true, nameMy: true, icon: true } },
+  category: { select: { slug: true, nameEn: true, nameNl: true, icon: true } },
   instructor: { select: { id: true, name: true, avatarKey: true } },
 } satisfies Prisma.CourseInclude;
 export type CourseWithCard = Prisma.CourseGetPayload<{ include: typeof courseCardInclude }>;
@@ -32,11 +32,10 @@ export class CoursePresenter {
       subtitle: c.subtitle,
       thumbnailUrl: this.media.url(c.thumbnailKey),
       level: c.level,
-      language: c.language,
+      language: c.language === 'NL' ? 'NL' : 'EN', // legacy MY → EN
       status: c.status,
       isFree: c.isFree,
-      priceUsd: c.priceUsd,
-      priceMmk: c.priceMmk,
+      priceEur: c.priceEur,
       ratingAvg: Number(c.ratingAvg),
       ratingCount: c.ratingCount,
       enrollmentCount: c.enrollmentCount,

@@ -3,7 +3,7 @@ import nodemailer, { type Transporter } from 'nodemailer';
 import { ENV, type Env } from '../../config/env';
 import type { EmailJob } from './notification.types';
 
-/** Swappable delivery adapters. Add SES / a Myanmar SMS gateway by implementing these. */
+/** Swappable delivery adapters. Add SES / an SMS gateway by implementing these. */
 export abstract class MailTransport {
   abstract send(msg: EmailJob): Promise<void>;
 }
@@ -38,7 +38,7 @@ export class ResendMailTransport extends MailTransport {
   }
 }
 
-/** Development stand-in until a Myanmar SMS gateway is chosen. */
+/** Development stand-in until an SMS gateway is chosen. */
 @Injectable()
 export class ConsoleSmsTransport extends SmsTransport {
   private readonly logger = new Logger('SMS');

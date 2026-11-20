@@ -10,13 +10,13 @@ export function normalizeEmail(input: string): string | null {
 }
 
 /**
- * Normalizes to E.164. Numbers without a country code are treated as Myanmar,
- * so "09 7812 34567" and "+959781234567" become the same value.
+ * Normalizes to E.164. Numbers without a country code are treated as Dutch,
+ * so "06 12345678" and "+31612345678" become the same value.
  */
 export function normalizePhone(input: string): string | null {
   const cleaned = input.replace(/[\s\-().]/g, '');
   if (!/^\+?\d{6,15}$/.test(cleaned)) return null;
-  const parsed = parsePhoneNumberFromString(cleaned, 'MM');
+  const parsed = parsePhoneNumberFromString(cleaned, 'NL');
   if (!parsed || !parsed.isValid()) return null;
   return parsed.number;
 }
@@ -31,7 +31,7 @@ export function parseIdentifier(input: string): Identifier | null {
   return phone ? { type: 'phone', value: phone } : null;
 }
 
-/** "a***e@gmail.com" / "+95978*****67" — safe to show in UI and logs. */
+/** "a***e@gmail.com" / "+31612****78" — safe to show in UI and logs. */
 export function maskIdentifier(id: Identifier): string {
   if (id.type === 'email') {
     const [local = '', domain = ''] = id.value.split('@');

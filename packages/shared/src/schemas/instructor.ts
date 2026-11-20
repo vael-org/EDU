@@ -20,8 +20,7 @@ export const UpdateCourseSchema = z
     language: LocaleSchema,
     categoryId: z.string().nullable(),
     isFree: z.boolean(),
-    priceUsd: z.number().int().min(0).max(1_000_000), // cents
-    priceMmk: z.number().int().min(0).max(100_000_000), // kyat
+    priceEur: z.number().int().min(0).max(1_000_000), // cents
   })
   .partial();
 

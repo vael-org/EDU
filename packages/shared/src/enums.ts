@@ -11,7 +11,7 @@ export type UserStatus = z.infer<typeof UserStatusSchema>;
 export const PlatformSchema = z.enum(['IOS', 'ANDROID', 'WEB']);
 export type Platform = z.infer<typeof PlatformSchema>;
 
-export const LocaleSchema = z.enum(['EN', 'MY']);
+export const LocaleSchema = z.enum(['EN', 'NL']);
 export type Locale = z.infer<typeof LocaleSchema>;
 
 export const AuthProviderSchema = z.enum(['GOOGLE', 'APPLE']);

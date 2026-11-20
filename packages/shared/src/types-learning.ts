@@ -11,7 +11,7 @@ export interface CategoryDto {
   id: string;
   slug: string;
   nameEn: string;
-  nameMy: string;
+  nameNl: string;
   icon: string | null;
   courseCount: number;
 }
@@ -26,14 +26,13 @@ export interface CourseCardDto {
   language: Locale;
   status: CourseStatus;
   isFree: boolean;
-  priceUsd: number; // cents
-  priceMmk: number; // kyat
+  priceEur: number; // cents
   ratingAvg: number;
   ratingCount: number;
   enrollmentCount: number;
   lessonCount: number;
   totalDurationSec: number;
-  category: { slug: string; nameEn: string; nameMy: string; icon: string | null } | null;
+  category: { slug: string; nameEn: string; nameNl: string; icon: string | null } | null;
   instructor: PersonDto;
   publishedAt: string | null;
 }
@@ -68,20 +67,21 @@ export interface ReviewDto {
 
 export interface CartDto {
   items: CourseCardDto[];
-  totals: { usd: number; mmk: number };
+  totals: { eur: number };
 }
 
 export interface CheckoutResultDto {
   orderId: string;
   paymentId: string | null;
   status: string;
-  next: 'pay' | 'upload_proof' | 'done';
+  next: 'pay' | 'done';
 }
 
 export interface OrderDto {
   id: string;
   status: string;
-  currency: Currency;
+  /** EUR. Orders from an earlier market may carry a legacy currency (USD, MMK). */
+  currency: Currency | 'USD' | 'MMK';
   subtotal: number;
   discount: number;
   total: number;
@@ -89,7 +89,7 @@ export interface OrderDto {
   paidAt: string | null;
   createdAt: string;
   items: { courseId: string; slug: string; title: string; price: number }[];
-  payment: { id: string; provider: string; status: string; proofStatus: string | null } | null;
+  payment: { id: string; provider: string; status: string } | null;
   buyer: { name: string; email: string | null; phone: string | null };
 }
 

@@ -79,7 +79,7 @@ describe('RBAC and admin user management (e2e)', () => {
     const { admin, learner, learnerSession } = await setup();
     const apply = await ctx.http().post('/v1/me/instructor-application').set(learnerSession.auth).send({
       headline: 'Python teacher',
-      bio: 'I have taught Python in Yangon for eight years.',
+      bio: 'I have taught Python in Utrecht for eight years.',
     });
     expect(apply.status).toBe(201);
     expect(apply.body.instructorStatus).toBe('PENDING');

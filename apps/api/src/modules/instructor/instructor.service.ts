@@ -17,7 +17,6 @@ import { PrismaService, type Tx } from '../../infra/prisma/prisma.service';
 import { StorageService } from '../../infra/storage/storage.service';
 import { sniffImage } from '../account/image-sniff';
 import { courseCardInclude, CoursePresenter, MediaUrls } from '../catalog/course.presenter';
-import { toUsdCents } from '../commerce/pricing';
 
 const LOCKED_STATUSES = ['PENDING_REVIEW'] as const;
 
@@ -159,7 +158,7 @@ export class InstructorService {
     const problems: string[] = [];
     if (c.description.trim().length < 50) problems.push('Write a course description of at least 50 characters');
     if (!c.categoryId) problems.push('Choose a category');
-    if (!c.isFree && (c.priceUsd <= 0 || c.priceMmk <= 0)) problems.push('Set a price in USD and MMK, or make the course free');
+    if (!c.isFree && c.priceEur <= 0) problems.push('Set a price in euros, or make the course free');
     if (lessons.length === 0) problems.push('Add at least one lesson');
     for (const l of lessons) {
       if (l.type === 'VIDEO' && !l.videoId) problems.push(`Add a video to “${l.title}”`);
@@ -304,15 +303,15 @@ export class InstructorService {
 
   async stats(user: AuthUser) {
     const since = new Date(Date.now() - 30 * 86_400_000);
-    const fx = await this.usdToMmk();
     const [courses, earnings, recent] = await Promise.all([
       this.prisma.course.findMany({
         where: { instructorId: user.id, deletedAt: null },
         select: { id: true, title: true, slug: true, status: true, enrollmentCount: true, ratingAvg: true, ratingCount: true, enrollments: { select: { progressPercent: true, completedAt: true } } },
       }),
       this.prisma.instructorEarning.findMany({
-        where: { instructorId: user.id, status: { not: 'REVERSED' } },
-        select: { amount: true, currency: true, status: true, createdAt: true, orderItem: { select: { courseId: true } } },
+        // euro cents; earnings in legacy currencies (an earlier market) are left out
+        where: { instructorId: user.id, status: { not: 'REVERSED' }, currency: 'EUR' },
+        select: { amount: true, status: true, createdAt: true, orderItem: { select: { courseId: true } } },
       }),
       this.prisma.enrollment.findMany({
         where: { course: { instructorId: user.id }, enrolledAt: { gte: since } },
@@ -326,14 +325,13 @@ export class InstructorService {
     let pending = 0;
     const revenueSeries = new Map<string, number>();
     for (const e of earnings) {
-      const usd = toUsdCents(e.amount, e.currency, fx);
-      lifetime += usd;
-      if (e.status === 'PENDING') pending += usd;
-      if (e.status === 'AVAILABLE') available += usd;
-      revenueByCourse.set(e.orderItem.courseId, (revenueByCourse.get(e.orderItem.courseId) ?? 0) + usd);
+      lifetime += e.amount;
+      if (e.status === 'PENDING') pending += e.amount;
+      if (e.status === 'AVAILABLE') available += e.amount;
+      revenueByCourse.set(e.orderItem.courseId, (revenueByCourse.get(e.orderItem.courseId) ?? 0) + e.amount);
       if (e.createdAt >= since) {
         const day = e.createdAt.toISOString().slice(0, 10);
-        revenueSeries.set(day, (revenueSeries.get(day) ?? 0) + usd);
+        revenueSeries.set(day, (revenueSeries.get(day) ?? 0) + e.amount);
       }
     }
     const enrollSeries = new Map<string, number>();
@@ -350,12 +348,12 @@ export class InstructorService {
         courses: courses.length,
         published: courses.filter((c) => c.status === 'PUBLISHED').length,
         avgRating: rated.length ? rated.reduce((s, c) => s + Number(c.ratingAvg) * c.ratingCount, 0) / rated.reduce((s, c) => s + c.ratingCount, 0) : 0,
-        lifetimeEarningsUsd: lifetime,
-        availableUsd: available,
-        pendingUsd: pending,
+        lifetimeEarnings: lifetime,
+        available,
+        pending,
         newStudents30d: recent.length,
       },
-      series: days.map((d) => ({ date: d, enrollments: enrollSeries.get(d) ?? 0, earningsUsd: revenueSeries.get(d) ?? 0 })),
+      series: days.map((d) => ({ date: d, enrollments: enrollSeries.get(d) ?? 0, earnings: revenueSeries.get(d) ?? 0 })),
       courses: courses.map((c) => ({
         id: c.id,
         title: c.title,
@@ -364,7 +362,7 @@ export class InstructorService {
         students: c.enrollmentCount,
         rating: Number(c.ratingAvg),
         ratingCount: c.ratingCount,
-        earningsUsd: revenueByCourse.get(c.id) ?? 0,
+        earnings: revenueByCourse.get(c.id) ?? 0,
         avgProgress: c.enrollments.length ? Math.round(c.enrollments.reduce((s, e) => s + e.progressPercent, 0) / c.enrollments.length) : 0,
         completions: c.enrollments.filter((e) => e.completedAt).length,
       })),
@@ -417,10 +415,5 @@ export class InstructorService {
   private async refreshStats(tx: Tx, courseId: string) {
     const agg = await tx.lesson.aggregate({ where: { section: { courseId } }, _count: true, _sum: { durationSec: true } });
     await tx.course.update({ where: { id: courseId }, data: { lessonCount: agg._count, totalDurationSec: agg._sum.durationSec ?? 0 } });
-  }
-
-  private async usdToMmk() {
-    const fx = await this.prisma.exchangeRate.findFirst({ where: { base: 'USD', quote: 'MMK' }, orderBy: { effectiveAt: 'desc' } });
-    return fx ? Number(fx.rate) : 4500;
   }
 }
