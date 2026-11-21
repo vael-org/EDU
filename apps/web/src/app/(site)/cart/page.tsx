@@ -32,7 +32,7 @@ export default async function CartPage() {
             <ul className="divide-y rounded-xl border">
               {cart.items.map((c) => (
                 <li key={c.id} className="flex gap-4 p-4">
-                  <Link href={`/courses/${c.slug}`} className="w-32 shrink-0 overflow-hidden rounded-lg sm:w-44">
+                  <Link href={`/courses/${c.slug}`} className="w-24 shrink-0 overflow-hidden rounded-lg sm:w-44">
                     <CourseCover title={c.title} slug={c.slug} icon={c.category?.icon} src={c.thumbnailUrl} size="sm" />
                   </Link>
                   <div className="min-w-0 flex-1">
@@ -41,8 +41,13 @@ export default async function CartPage() {
                     {c.ratingCount > 0 && (
                       <p className="mt-1 flex items-center gap-1.5 text-sm"><span className="font-semibold">{c.ratingAvg.toFixed(1)}</span><RatingStars value={c.ratingAvg} size={12} /></p>
                     )}
+                    {/* Phone: price and remove sit under the title instead of in a third column. */}
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 sm:hidden">
+                      <Price course={c} currency={currency} />
+                      <RemoveButton courseId={c.id} label={t('cart.remove')} icon={<X className="h-3.5 w-3.5" />} />
+                    </div>
                   </div>
-                  <div className="flex flex-col items-end justify-between">
+                  <div className="hidden shrink-0 flex-col items-end justify-between sm:flex">
                     <Price course={c} currency={currency} />
                     <RemoveButton courseId={c.id} label={t('cart.remove')} icon={<X className="h-3.5 w-3.5" />} />
                   </div>
