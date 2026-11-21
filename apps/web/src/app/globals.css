@@ -57,10 +57,8 @@
   * { @apply border-border; }
   html { scroll-behavior: smooth; }
   body { @apply bg-background text-foreground antialiased; font-feature-settings: 'cv11', 'ss01'; }
-  :lang(my) { line-height: 1.8; }
-  /* Myanmar script stacks diacritics above and below; tight display leading makes lines collide */
-  :lang(my) h1, :lang(my) h2, :lang(my) h3 { line-height: 1.55; letter-spacing: 0; }
-  :lang(my) h1.text-4xl, :lang(my) .sm\:text-5xl, :lang(my) .lg\:text-6xl { font-size: clamp(2rem, 4vw, 3.25rem); }
+  /* Dutch compounds run long ("Inschrijvingsbevestiging"): let them break instead of overflowing narrow screens */
+  :lang(nl) { hyphens: auto; overflow-wrap: break-word; }
 }
 
 @layer components {

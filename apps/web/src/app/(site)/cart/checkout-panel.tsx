@@ -1,9 +1,9 @@
 'use client';
-import { Building2, CreditCard, Loader2, Lock, Smartphone, type LucideIcon } from 'lucide-react';
+import { CreditCard, Landmark, Loader2, Lock, type LucideIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
-import type { CheckoutResultDto, Currency } from '@edu/shared';
+import type { CheckoutResultDto } from '@edu/shared';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useT } from '@/components/i18n-provider';
@@ -11,31 +11,24 @@ import { ClientApiError, clientApi } from '@/lib/client-api';
 import { formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-type Method = 'STRIPE' | 'KBZPAY' | 'BANK_TRANSFER';
+type Method = 'IDEAL' | 'STRIPE';
 
-export function CheckoutPanel({ totals, defaultCurrency }: { totals: { usd: number; mmk: number }; defaultCurrency: Currency }) {
+export function CheckoutPanel({ totals }: { totals: { eur: number } }) {
   const t = useT();
   const router = useRouter();
-  const [currency, setCurrency] = useState<Currency>(defaultCurrency);
-  const [method, setMethod] = useState<Method>(defaultCurrency === 'MMK' ? 'KBZPAY' : 'STRIPE');
+  const [method, setMethod] = useState<Method>('IDEAL');
   const [busy, setBusy] = useState(false);
-  const total = currency === 'USD' ? totals.usd : totals.mmk;
+  const total = totals.eur;
 
-  const methods: { id: Method; icon: LucideIcon; title: string; hint: string; currencies: Currency[] }[] = [
-    { id: 'STRIPE', icon: CreditCard, title: t('checkout.card'), hint: t('checkout.cardHint'), currencies: ['USD', 'MMK'] },
-    { id: 'KBZPAY', icon: Smartphone, title: t('checkout.kbzpay'), hint: t('checkout.kbzpayHint'), currencies: ['MMK'] },
-    { id: 'BANK_TRANSFER', icon: Building2, title: t('checkout.bank'), hint: t('checkout.bankHint'), currencies: ['MMK', 'USD'] },
+  const methods: { id: Method; icon: LucideIcon; title: string; hint: string }[] = [
+    { id: 'IDEAL', icon: Landmark, title: t('checkout.ideal'), hint: t('checkout.idealHint') },
+    { id: 'STRIPE', icon: CreditCard, title: t('checkout.card'), hint: t('checkout.cardHint') },
   ];
-
-  const pickCurrency = (c: Currency) => {
-    setCurrency(c);
-    if (!methods.find((m) => m.id === method)!.currencies.includes(c)) setMethod('STRIPE');
-  };
 
   const placeOrder = async () => {
     setBusy(true);
     try {
-      const res = await clientApi<CheckoutResultDto>('/checkout', { method: 'POST', json: { currency, provider: method } });
+      const res = await clientApi<CheckoutResultDto>('/checkout', { method: 'POST', json: { currency: 'EUR', provider: method } });
       router.push(`/checkout/${res.paymentId}`);
     } catch (e) {
       toast.error(t(`errors.${e instanceof ClientApiError ? e.code : 'INTERNAL_ERROR'}`));
@@ -47,25 +40,13 @@ export function CheckoutPanel({ totals, defaultCurrency }: { totals: { usd: numb
     <Card className="h-fit space-y-5 p-6 lg:sticky lg:top-20">
       <div>
         <p className="text-sm text-muted-foreground">{t('cart.total')}</p>
-        <p className="text-4xl font-bold tabular-nums">{formatMoney(total, currency)}</p>
+        <p className="text-4xl font-bold tabular-nums">{formatMoney(total)}</p>
       </div>
-
-      <fieldset>
-        <legend className="mb-2 text-sm font-semibold">{t('cart.payIn')}</legend>
-        <div className="grid grid-cols-2 gap-2 rounded-lg bg-secondary p-1">
-          {(['MMK', 'USD'] as const).map((c) => (
-            <button key={c} type="button" onClick={() => pickCurrency(c)} aria-pressed={currency === c}
-              className={cn('rounded-md py-2 text-sm font-medium transition-colors', currency === c ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
-              {c === 'MMK' ? 'Kyat (Ks)' : 'US Dollar ($)'}
-            </button>
-          ))}
-        </div>
-      </fieldset>
 
       <fieldset className="space-y-2">
         <legend className="mb-2 text-sm font-semibold">{t('checkout.method')}</legend>
-        {methods.filter((m) => m.currencies.includes(currency)).map((m) => (
-          <MethodOption key={m.id} selected={method === m.id} onSelect={() => setMethod(m.id)} icon={m.icon} title={m.title} hint={m.hint} badge={m.id === 'KBZPAY' ? <span className="rounded bg-blue-600 px-1.5 py-0.5 text-[10px] font-bold text-white">KBZ</span> : undefined} />
+        {methods.map((m) => (
+          <MethodOption key={m.id} selected={method === m.id} onSelect={() => setMethod(m.id)} icon={m.icon} title={m.title} hint={m.hint} />
         ))}
       </fieldset>
 
@@ -78,14 +59,14 @@ export function CheckoutPanel({ totals, defaultCurrency }: { totals: { usd: numb
   );
 }
 
-function MethodOption({ selected, onSelect, icon: Icon, title, hint, badge }: { selected: boolean; onSelect: () => void; icon: LucideIcon; title: string; hint: string; badge?: ReactNode }) {
+function MethodOption({ selected, onSelect, icon: Icon, title, hint }: { selected: boolean; onSelect: () => void; icon: LucideIcon; title: string; hint: string }) {
   return (
     <button type="button" role="radio" aria-checked={selected} onClick={onSelect}
       className={cn('flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', selected ? 'border-primary bg-accent/60 ring-1 ring-primary' : 'hover:bg-secondary')}>
       <span className={cn('mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border', selected && 'border-primary')}>{selected && <span className="h-2 w-2 rounded-full bg-primary" />}</span>
       <Icon className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2 text-sm font-medium">{title} {badge}</span>
+        <span className="block text-sm font-medium">{title}</span>
         <span className="block text-xs text-muted-foreground">{hint}</span>
       </span>
     </button>

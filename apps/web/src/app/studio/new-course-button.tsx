@@ -41,7 +41,7 @@ export function NewCourseButton({ categories }: { categories: { id: string; name
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-2 sm:col-span-3"><Label htmlFor="categoryId">Category</Label><Select id="categoryId" name="categoryId">{categories.map((c) => <option key={c.id} value={c.id}>{c.nameEn}</option>)}</Select></div>
             <div className="space-y-2 sm:col-span-2"><Label htmlFor="level">Level</Label><Select id="level" name="level" defaultValue="BEGINNER"><option value="BEGINNER">Beginner</option><option value="INTERMEDIATE">Intermediate</option><option value="ADVANCED">Advanced</option><option value="ALL_LEVELS">All levels</option></Select></div>
-            <div className="space-y-2"><Label htmlFor="language">Language</Label><Select id="language" name="language"><option value="EN">English</option><option value="MY">Myanmar</option></Select></div>
+            <div className="space-y-2"><Label htmlFor="language">Language</Label><Select id="language" name="language"><option value="NL">Dutch</option><option value="EN">English</option></Select></div>
           </div>
           <Button type="submit" className="w-full" disabled={busy}>{busy && <Loader2 className="h-4 w-4 animate-spin" />} Create course</Button>
         </form>

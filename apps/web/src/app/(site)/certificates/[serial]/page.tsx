@@ -34,7 +34,7 @@ export default async function CertificatePage({ params }: { params: { serial: st
         <PrintButton label={t('certificate.print')} />
       </div>
 
-      <article className="relative aspect-[1.414/1] w-full overflow-hidden rounded-lg bg-white text-zinc-900 shadow-2xl print:shadow-none" style={{ fontFamily: 'Georgia, var(--font-myanmar), serif' }}>
+      <article className="relative aspect-[1.414/1] w-full overflow-hidden rounded-lg bg-white text-zinc-900 shadow-2xl print:shadow-none" style={{ fontFamily: 'Georgia, serif' }}>
         <div className="absolute inset-3 rounded border-[3px] border-indigo-900/80" />
         <div className="absolute inset-5 rounded border border-amber-600/70" />
         <div className="absolute -left-20 -top-20 h-[26%] w-[18%] min-h-24 min-w-24 rounded-br-full bg-gradient-to-br from-indigo-700 to-violet-600 opacity-90" />

@@ -14,9 +14,9 @@ export function Screen({ title, children, showLocale = true }: { title?: string;
             <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
               <Button
                 variant="ghost"
-                title={locale === 'en' ? 'မြန်မာ' : 'English'}
+                title={locale === 'en' ? 'Nederlands' : 'English'}
                 accessibilityLabel="Change language"
-                onPress={() => setLocale(locale === 'en' ? 'my' : 'en')}
+                onPress={() => setLocale(locale === 'en' ? 'nl' : 'en')}
               />
             </View>
           )}

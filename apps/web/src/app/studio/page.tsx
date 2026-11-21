@@ -1,10 +1,10 @@
-import { DollarSign, GraduationCap, Star, Users } from 'lucide-react';
+import { Euro, GraduationCap, Star, Users } from 'lucide-react';
 import Link from 'next/link';
 import { StatCard } from '@/components/stat-card';
 import { StatusBadge } from '@/components/status-badge';
 import { Card } from '@/components/ui/card';
 import { api } from '@/lib/api';
-import { formatCompactUsd, formatMoney, formatNumber } from '@/lib/format';
+import { formatCompactEur, formatMoney, formatNumber } from '@/lib/format';
 import { getMe } from '@/lib/me';
 import { StudioCharts } from './studio-charts';
 import { NewCourseButton } from './new-course-button';
@@ -28,7 +28,7 @@ export default async function StudioDashboard() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Total students" value={formatNumber(s.students)} hint={`+${s.newStudents30d} in the last 30 days`} icon={Users} />
-        <StatCard label="Lifetime earnings" value={formatCompactUsd(s.lifetimeEarningsUsd)} hint={`${formatMoney(s.availableUsd, 'USD')} available · ${formatMoney(s.pendingUsd, 'USD')} pending`} icon={DollarSign} />
+        <StatCard label="Lifetime earnings" value={formatCompactEur(s.lifetimeEarnings)} hint={`${formatMoney(s.available)} available · ${formatMoney(s.pending)} pending`} icon={Euro} />
         <StatCard label="Average rating" value={s.avgRating ? s.avgRating.toFixed(2) : '—'} hint="Across all reviewed courses" icon={Star} />
         <StatCard label="Courses" value={String(s.courses)} hint={`${s.published} published`} icon={GraduationCap} />
       </div>
@@ -54,7 +54,7 @@ export default async function StudioDashboard() {
                   <td className="px-5 py-3 text-right tabular-nums">{c.ratingCount ? `${c.rating.toFixed(1)} (${c.ratingCount})` : '—'}</td>
                   <td className="px-5 py-3 text-right tabular-nums">{c.avgProgress}%</td>
                   <td className="px-5 py-3 text-right tabular-nums">{c.completions}</td>
-                  <td className="px-5 py-3 text-right font-medium tabular-nums">{formatMoney(c.earningsUsd, 'USD')}</td>
+                  <td className="px-5 py-3 text-right font-medium tabular-nums">{formatMoney(c.earnings)}</td>
                 </tr>
               ))}
             </tbody>

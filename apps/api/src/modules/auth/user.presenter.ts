@@ -22,7 +22,7 @@ export class UserPresenter {
       phone: u.phone,
       phoneVerified: !!u.phoneVerifiedAt,
       avatarUrl: this.storage.publicUrl(u.avatarKey),
-      locale: u.locale,
+      locale: u.locale === 'NL' ? 'NL' : 'EN', // legacy MY → EN
       role: u.role,
       hasPassword: !!u.passwordHash,
       instructorStatus: u.instructorProfile?.status ?? null,

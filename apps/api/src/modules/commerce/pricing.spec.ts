@@ -1,4 +1,4 @@
-import { splitRevenue, toUsdCents } from './pricing';
+import { priceIn, splitRevenue } from './pricing';
 
 describe('pricing', () => {
   it('splits 30% to the platform', () => {
@@ -11,8 +11,7 @@ describe('pricing', () => {
       expect(s.platformFee + s.instructorShare).toBe(amount);
     }
   });
-  it('converts MMK to USD cents', () => {
-    expect(toUsdCents(45000, 'MMK', 4500)).toBe(1000);
-    expect(toUsdCents(1999, 'USD', 4500)).toBe(1999);
+  it('prices a course in euro cents', () => {
+    expect(priceIn({ priceEur: 4900 })).toBe(4900);
   });
 });

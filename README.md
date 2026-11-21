@@ -16,15 +16,16 @@ Open http://localhost:3000. The sign-in page has one-click demo accounts (passwo
 
 | Try this | Account |
 | --- | --- |
-| Browse, buy a course (card / KBZPay / bank transfer), watch videos with speed + EN/MY subtitles, take quizzes, ask questions, get a certificate with QR verification, download an invoice | Learner `learner1@edu.local` |
-| Studio dashboard with charts, build a course (drag-and-drop curriculum, video/article/quiz lessons, quiz builder, USD + MMK pricing), submit for review | Instructor `instructor2@edu.local` |
+| Browse, buy a course (iDEAL / credit card), watch videos with speed + NL/EN subtitles, take quizzes, ask questions, get a certificate with QR verification, download an invoice | Learner `learner1@edu.local` |
+| Studio dashboard with charts, build a course (drag-and-drop curriculum, video/article/quiz lessons, quiz builder, euro pricing), submit for review | Instructor `instructor2@edu.local` |
 | Message your instructor (after buying a course), report a lesson, review or person | Learner `learner1@edu.local` |
-| Revenue dashboard, approve/reject courses, approve the pending bank-transfer receipt, review reports (dismiss / remove content / suspend / ban), manage users and instructor applications | Admin `admin@edu.local` |
+| Revenue dashboard, approve/reject courses, transactions, review reports (dismiss / remove content / suspend / ban), manage users and instructor applications | Admin `admin@edu.local` |
 
-Switch language (English / မြန်မာ) and currency (USD / Kyat) from the globe menu.
+The site opens in Dutch; switch to English from the globe menu. Prices are in euros. All people, courses, reviews and figures in the demo data are samples. The Dutch copy is a draft that still needs a native speaker's check.
 
 **Demo simplifications** (the API is built so the real thing slots in):
-- Payments: Stripe and KBZPay are *simulated* gateways behind the `PaymentGateway` adapter (`PAYMENTS_SIMULATED=true`); their confirm button plays the role of the provider webhook and goes through the same idempotent fulfillment. Bank transfer is real: receipt upload → admin approval → enrollment.
+- Payments: iDEAL and card are *simulated* gateways behind the `PaymentGateway` adapter (`PAYMENTS_SIMULATED=true`); their pay button plays the role of the provider webhook and goes through the same idempotent fulfillment. **In production no payment method exists until a real provider (e.g. Stripe or Mollie for iDEAL and cards) is registered in `GatewayRegistry`**; `PAYMENTS_SIMULATED` is refused there.
+- Database: values from an earlier market (USD/MMK prices, the Burmese locale, Myanmar payment providers, bank-transfer receipts) are still in the schema, marked "legacy, unused", because removing them is destructive. A cleanup migration can drop them once no data uses them.
 - Video: lessons use public sample HLS streams (adaptive bitrate). Upload + FFmpeg transcoding, signed CDN URLs and offline downloads are not built.
 - Skipped: wishlist, cart coupons, notes/bookmarks, assignments, refunds, instructor payouts, report export, push/SMS delivery for notifications (in-app notifications work).
 - The learner experience is on the web; the Expo app still has the Phase 1 sign-in/profile screens.
@@ -36,7 +37,7 @@ apps/
   mobile/     Expo (React Native) learner app
 packages/
   shared/     Zod schemas, enums, DTO types, error codes (used by all three apps)
-  i18n/       English + Myanmar message catalogs
+  i18n/       Dutch + English message catalogs
   tsconfig/   shared compiler settings
 docker/       Dockerfiles, Postgres init
 ```
@@ -63,15 +64,15 @@ pnpm --filter @edu/mobile dev        # Expo dev server
 | http://localhost:8025 | Mailpit: every email the app sends |
 | http://localhost:9001 | S3 console (user `minio`, password `minio-secret`) |
 
-OTP SMS messages are printed to the worker log until a Myanmar SMS gateway is chosen.
+OTP SMS messages are printed to the worker log until an SMS gateway is chosen. Phone numbers without a country code are read as Dutch (06…).
 
 ### Seeded accounts (password `Password123`)
 
 | Role | Login |
 | --- | --- |
 | Admin | admin@edu.local |
-| Instructor | instructor2@edu.local (John Carter), instructor1@edu.local (Daw Aye Aye), plus 3 more |
-| Learner | learner1@edu.local, learner3@edu.local, phone 09781234567, plus 40 generated learners |
+| Instructor | instructor2@edu.local (John Carter), instructor1@edu.local (Lotte Bakker), plus 3 more |
+| Learner | learner1@edu.local, learner3@edu.local (English), phone 0612345678, plus 40 generated learners |
 | Pending instructor applicant | applicant@edu.local |
 
 Each account can be signed in on at most 2 devices (each browser counts as one); a third sign-in asks which device to sign out.
@@ -99,7 +100,7 @@ pnpm typecheck
 - **Brute force.** Per-IP rate limits (Redis-backed) on auth endpoints, plus a per-account lockout after 10 failed logins in 15 minutes.
 - **Social sign-in.** Google/Apple ID tokens are verified against the providers' public keys. If the email matches an existing account they are linked; if that account never verified its email, its password is dropped, which stops someone pre-registering a victim's address.
 - **Account deletion** (App Store requirement) erases personal data and signs out everywhere. Orders and certificates are kept for accounting, attached to an anonymous "Deleted user".
-- **Money** is stored as integers: USD in cents, MMK in whole kyat.
+- **Money** is stored as integers in euro cents.
 
 ## Configuration
 

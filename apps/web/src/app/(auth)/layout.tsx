@@ -2,7 +2,6 @@ import { Award, BadgeCheck, PlayCircle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Logo } from '@/components/logo';
 import { PrefsSwitcher } from '@/components/site/prefs-switcher';
-import { getCurrency } from '@/lib/currency';
 import { getT } from '@/lib/i18n';
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
@@ -24,7 +23,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       <div className="flex flex-col">
         <div className="flex items-center justify-between p-6">
           <Logo className="lg:invisible" />
-          <PrefsSwitcher currency={getCurrency()} />
+          <PrefsSwitcher />
         </div>
         <div className="flex flex-1 items-center justify-center px-6 pb-16">
           <div className="w-full max-w-sm">{children}</div>

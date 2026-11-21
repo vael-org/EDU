@@ -60,7 +60,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: SP }
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">
-            {searchParams.q ? `“${searchParams.q}”` : activeCategory ? (locale === 'my' ? activeCategory.nameMy : activeCategory.nameEn) : t('catalog.title')}
+            {searchParams.q ? `“${searchParams.q}”` : activeCategory ? (locale === 'nl' ? activeCategory.nameNl || activeCategory.nameEn : activeCategory.nameEn) : t('catalog.title')}
           </h1>
           <p className="mt-1 text-muted-foreground">{t('catalog.results', { count: data.total })}</p>
         </div>
@@ -80,10 +80,10 @@ export default async function CatalogPage({ searchParams }: { searchParams: SP }
       <div className="mt-8 grid gap-8 lg:grid-cols-[240px_1fr]">
         <aside className="space-y-6" aria-label="Filters">
           <div className="flex items-center gap-2 text-sm font-semibold lg:hidden"><SlidersHorizontal className="h-4 w-4" /> Filters</div>
-          <Group title={t('catalog.category')} k="category" options={[[undefined, t('catalog.any')], ...categories.map((c) => [c.slug, locale === 'my' ? c.nameMy : c.nameEn] as [string, string])]} />
+          <Group title={t('catalog.category')} k="category" options={[[undefined, t('catalog.any')], ...categories.map((c) => [c.slug, locale === 'nl' ? c.nameNl || c.nameEn : c.nameEn] as [string, string])]} />
           <Group title={t('catalog.rating')} k="minRating" options={[[undefined, t('catalog.any')], ['4.5', `★ ${t('catalog.ratingUp', { n: '4.5' })}`], ['4', `★ ${t('catalog.ratingUp', { n: '4.0' })}`]]} />
           <Group title={t('catalog.level')} k="level" options={[[undefined, t('catalog.any')], ...(['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'ALL_LEVELS'] as const).map((l) => [l, t(`levels.${l}`)] as [string, string])]} />
-          <Group title={t('catalog.language')} k="language" options={[[undefined, t('catalog.any')], ['EN', t('languages.EN')], ['MY', t('languages.MY')]]} />
+          <Group title={t('catalog.language')} k="language" options={[[undefined, t('catalog.any')], ['NL', t('languages.NL')], ['EN', t('languages.EN')]]} />
           <Group title={t('catalog.price')} k="price" options={[[undefined, t('catalog.any')], ['free', t('catalog.free')], ['paid', t('catalog.paid')]]} />
           {filtersOn && <Button asChild variant="outline" size="sm" className="w-full"><Link href="/courses">{t('catalog.clear')}</Link></Button>}
         </aside>

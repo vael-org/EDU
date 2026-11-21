@@ -1,6 +1,7 @@
 // =============================================================================
 // E-Learning Platform — Prisma schema (all phases)
-// Money: integer minor units. USD = cents, MMK = whole kyat (no minor unit).
+// Money: integer minor units. EUR = cents. The app sells in EUR only;
+// USD/MMK values and columns are legacy from an earlier market and unused.
 // IDs: cuid. Timestamps: UTC.
 // =============================================================================
 
@@ -53,12 +54,14 @@ enum Platform {
 
 enum Locale {
   EN
-  MY
+  MY // legacy, unused
+  NL
 }
 
 enum Currency {
-  USD
-  MMK
+  USD // legacy, unused
+  MMK // legacy, unused
+  EUR
 }
 
 enum InstructorStatus {
@@ -118,7 +121,7 @@ enum CouponType {
 
 enum OrderStatus {
   PENDING
-  AWAITING_APPROVAL // manual bank transfer uploaded
+  AWAITING_APPROVAL // legacy, unused (receipt-upload flow removed)
   PAID
   FAILED
   CANCELLED
@@ -127,12 +130,13 @@ enum OrderStatus {
 }
 
 enum PaymentProvider {
-  STRIPE
-  PAYPAL
-  KBZPAY
-  AYAPAY
-  WAVEPAY
-  BANK_TRANSFER
+  STRIPE // card
+  PAYPAL // legacy, unused
+  KBZPAY // legacy, unused
+  AYAPAY // legacy, unused
+  WAVEPAY // legacy, unused
+  BANK_TRANSFER // legacy, unused (receipt-upload flow removed)
+  IDEAL
 }
 
 enum PaymentStatus {
@@ -399,7 +403,8 @@ model Category {
   id        String   @id @default(cuid())
   slug      String   @unique
   nameEn    String
-  nameMy    String
+  nameMy    String // legacy, unused
+  nameNl    String   @default("")
   icon      String?
   parentId  String?
   position  Int      @default(0)
@@ -429,8 +434,9 @@ model Course {
   thumbnailKey     String?
   previewVideoId   String?
   isFree           Boolean      @default(false)
-  priceUsd         Int          @default(0) // cents
-  priceMmk         Int          @default(0) // kyat
+  priceUsd         Int          @default(0) // legacy, unused
+  priceMmk         Int          @default(0) // legacy, unused
+  priceEur         Int          @default(0) // cents
   status           CourseStatus @default(DRAFT)
   submittedAt      DateTime?
   moderatedById    String?
@@ -727,6 +733,7 @@ model PaymentWebhookEvent {
   @@unique([provider, eventId])
 }
 
+/// Legacy, unused: the bank-transfer receipt-upload flow was removed.
 model ManualPaymentProof {
   id           String            @id @default(cuid())
   paymentId    String            @unique

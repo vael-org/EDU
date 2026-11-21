@@ -4,19 +4,19 @@ import { ErrorCode } from '@edu/shared';
 import { AppException } from '../../../common/app-exception';
 import { ENV, type Env } from '../../../config/env';
 import type { PaymentGateway } from './payment-gateway';
-import { BankTransferGateway, SimulatedGateway } from './simulated.gateway';
+import { SimulatedGateway } from './simulated.gateway';
 
 @Injectable()
 export class GatewayRegistry {
   private readonly gateways = new Map<PaymentProvider, PaymentGateway>();
 
   constructor(@Inject(ENV) env: Env) {
-    this.gateways.set('BANK_TRANSFER', new BankTransferGateway());
     if (env.PAYMENTS_SIMULATED) {
+      this.gateways.set('IDEAL', new SimulatedGateway('IDEAL'));
       this.gateways.set('STRIPE', new SimulatedGateway('STRIPE'));
-      this.gateways.set('KBZPAY', new SimulatedGateway('KBZPAY'));
     }
-    // Production: register StripeGateway / KbzPayGateway here.
+    // Production: no payment method is registered until a real provider is connected.
+    // Register it here (e.g. a Stripe or Mollie gateway for 'IDEAL' and 'STRIPE' / card).
   }
 
   get(provider: PaymentProvider): PaymentGateway {

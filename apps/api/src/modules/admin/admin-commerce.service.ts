@@ -5,10 +5,8 @@ import { AppException } from '../../common/app-exception';
 import type { AuthUser, RequestContext } from '../../common/decorators/auth';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { courseCardInclude, CoursePresenter, MediaUrls } from '../catalog/course.presenter';
+import { courseCardInclude, CoursePresenter } from '../catalog/course.presenter';
 import { orderInclude, toOrderDto } from '../commerce/commerce.service';
-import { FulfillmentService } from '../commerce/fulfillment.service';
-import { toUsdCents } from '../commerce/pricing';
 import { InAppNotifications } from '../notifications/notifications.service';
 
 @Injectable()
@@ -16,9 +14,7 @@ export class AdminCommerceService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly presenter: CoursePresenter,
-    private readonly media: MediaUrls,
     private readonly audit: AuditService,
-    private readonly fulfillment: FulfillmentService,
     private readonly notifications: InAppNotifications,
   ) {}
 
@@ -34,11 +30,8 @@ export class AdminCommerceService {
   }
 
   async counts() {
-    const [pendingCourses, pendingPayments] = await Promise.all([
-      this.prisma.course.count({ where: { status: 'PENDING_REVIEW', deletedAt: null } }),
-      this.prisma.manualPaymentProof.count({ where: { status: 'PENDING' } }),
-    ]);
-    return { pendingCourses, pendingPayments };
+    const pendingCourses = await this.prisma.course.count({ where: { status: 'PENDING_REVIEW', deletedAt: null } });
+    return { pendingCourses };
   }
 
   approveCourse(actor: AuthUser, id: string, ctx: RequestContext) {
@@ -76,39 +69,6 @@ export class AdminCommerceService {
 
   // -------------------------------------------------------------- payments
 
-  async pendingProofs() {
-    const rows = await this.prisma.manualPaymentProof.findMany({
-      where: { status: 'PENDING' },
-      orderBy: { createdAt: 'asc' },
-      include: { payment: { include: { order: { include: orderInclude } } } },
-    });
-    return rows.map((p) => ({
-      id: p.id,
-      paymentId: p.paymentId,
-      imageUrl: this.media.url(p.imageKey),
-      transferRef: p.transferRef,
-      bankName: p.bankName,
-      submittedAt: p.createdAt.toISOString(),
-      order: toOrderDto(p.payment.order),
-    }));
-  }
-
-  async reviewProof(actor: AuthUser, proofId: string, approve: boolean, note: string | undefined, ctx: RequestContext) {
-    const proof = await this.prisma.manualPaymentProof.findUnique({ where: { id: proofId }, include: { payment: { include: { order: true } } } });
-    if (!proof || proof.status !== 'PENDING') throw new AppException(ErrorCode.PAYMENT_NOT_PENDING, HttpStatus.CONFLICT, 'Nothing to review');
-    await this.prisma.manualPaymentProof.update({
-      where: { id: proofId },
-      data: { status: approve ? 'APPROVED' : 'REJECTED', reviewedById: actor.id, reviewedAt: new Date(), note: note ?? null },
-    });
-    if (approve) await this.fulfillment.fulfill(proof.paymentId);
-    else {
-      await this.fulfillment.fail(proof.paymentId, note ?? 'Transfer could not be verified');
-      await this.notifications.notify(proof.payment.order.userId, 'PAYMENT', 'Bank transfer not verified', note ?? 'Please contact support.', { orderId: proof.payment.orderId });
-    }
-    await this.audit.log({ actorId: actor.id, action: approve ? 'payment.manual_approve' : 'payment.manual_reject', targetType: 'payment', targetId: proof.paymentId, metadata: note ? { note } : undefined, ip: ctx.ip });
-    return { id: proofId, status: approve ? 'APPROVED' : 'REJECTED' };
-  }
-
   async transactions(q: { page: number; pageSize: number; status?: OrderStatus }): Promise<Paginated<ReturnType<typeof toOrderDto>>> {
     const where = q.status ? { status: q.status } : {};
     const [total, rows] = await this.prisma.$transaction([
@@ -120,16 +80,14 @@ export class AdminCommerceService {
 
   // --------------------------------------------------------------- revenue
 
-  /** getRevenueDashboard: everything normalized to USD cents at the latest USD→MMK rate. */
+  /** getRevenueDashboard: euro cents. Orders in legacy currencies (an earlier market) are left out. */
   async revenue(days: number) {
     const since = new Date(Date.now() - (days - 1) * 86_400_000);
     since.setUTCHours(0, 0, 0, 0);
-    const fxRow = await this.prisma.exchangeRate.findFirst({ where: { base: 'USD', quote: 'MMK' }, orderBy: { effectiveAt: 'desc' } });
-    const fx = fxRow ? Number(fxRow.rate) : 4500;
 
     const [items, newUsers, enrollments, prevItems] = await Promise.all([
       this.prisma.orderItem.findMany({
-        where: { order: { status: 'PAID', paidAt: { gte: since } } },
+        where: { order: { status: 'PAID', currency: 'EUR', paidAt: { gte: since } } },
         include: {
           order: { select: { currency: true, paidAt: true, id: true } },
           course: { select: { id: true, title: true, slug: true, instructor: { select: { id: true, name: true } } } },
@@ -138,55 +96,51 @@ export class AdminCommerceService {
       this.prisma.user.count({ where: { createdAt: { gte: since } } }),
       this.prisma.enrollment.count({ where: { enrolledAt: { gte: since } } }),
       this.prisma.orderItem.aggregate({
-        where: { order: { status: 'PAID', paidAt: { gte: new Date(since.getTime() - days * 86_400_000), lt: since } } },
+        where: { order: { status: 'PAID', currency: 'EUR', paidAt: { gte: new Date(since.getTime() - days * 86_400_000), lt: since } } },
         _count: true,
       }),
     ]);
 
-    const series = new Map<string, { grossUsd: number; platformUsd: number; orders: Set<string> }>();
+    const series = new Map<string, { gross: number; platform: number; orders: Set<string> }>();
     for (let i = 0; i < days; i++) {
-      series.set(new Date(since.getTime() + i * 86_400_000).toISOString().slice(0, 10), { grossUsd: 0, platformUsd: 0, orders: new Set() });
+      series.set(new Date(since.getTime() + i * 86_400_000).toISOString().slice(0, 10), { gross: 0, platform: 0, orders: new Set() });
     }
-    const byCourse = new Map<string, { title: string; slug: string; instructor: string; grossUsd: number; sales: number }>();
-    const byInstructor = new Map<string, { name: string; grossUsd: number; earningsUsd: number; sales: number }>();
-    const byCurrency = { USD: 0, MMK: 0 };
-    const totals = { grossUsd: 0, platformUsd: 0, instructorUsd: 0, sales: items.length };
+    const byCourse = new Map<string, { title: string; slug: string; instructor: string; gross: number; sales: number }>();
+    const byInstructor = new Map<string, { name: string; gross: number; earnings: number; sales: number }>();
+    const totals = { gross: 0, platform: 0, instructor: 0, sales: items.length };
     const orderIds = new Set<string>();
 
     for (const it of items) {
-      const cur = it.order.currency;
-      const gross = toUsdCents(it.finalPrice, cur, fx);
-      const fee = toUsdCents(it.platformFee, cur, fx);
-      byCurrency[cur] += it.finalPrice;
-      totals.grossUsd += gross;
-      totals.platformUsd += fee;
-      totals.instructorUsd += gross - fee;
+      const gross = it.finalPrice;
+      const fee = it.platformFee;
+      totals.gross += gross;
+      totals.platform += fee;
+      totals.instructor += gross - fee;
       orderIds.add(it.order.id);
       const day = it.order.paidAt && series.get(it.order.paidAt.toISOString().slice(0, 10));
       if (day) {
-        day.grossUsd += gross;
-        day.platformUsd += fee;
+        day.gross += gross;
+        day.platform += fee;
         day.orders.add(it.order.id);
       }
-      const c = byCourse.get(it.course.id) ?? { title: it.course.title, slug: it.course.slug, instructor: it.course.instructor.name, grossUsd: 0, sales: 0 };
-      c.grossUsd += gross;
+      const c = byCourse.get(it.course.id) ?? { title: it.course.title, slug: it.course.slug, instructor: it.course.instructor.name, gross: 0, sales: 0 };
+      c.gross += gross;
       c.sales += 1;
       byCourse.set(it.course.id, c);
-      const ins = byInstructor.get(it.course.instructor.id) ?? { name: it.course.instructor.name, grossUsd: 0, earningsUsd: 0, sales: 0 };
-      ins.grossUsd += gross;
-      ins.earningsUsd += gross - fee;
+      const ins = byInstructor.get(it.course.instructor.id) ?? { name: it.course.instructor.name, gross: 0, earnings: 0, sales: 0 };
+      ins.gross += gross;
+      ins.earnings += gross - fee;
       ins.sales += 1;
       byInstructor.set(it.course.instructor.id, ins);
     }
 
     return {
       days,
-      usdToMmk: fx,
+      currency: 'EUR' as const,
       totals: { ...totals, orders: orderIds.size, newUsers, enrollments, previousPeriodSales: prevItems._count },
-      byCurrency,
-      series: [...series.entries()].map(([date, v]) => ({ date, grossUsd: v.grossUsd, platformUsd: v.platformUsd, orders: v.orders.size })),
-      topCourses: [...byCourse.values()].sort((a, b) => b.grossUsd - a.grossUsd).slice(0, 8),
-      topInstructors: [...byInstructor.values()].sort((a, b) => b.grossUsd - a.grossUsd).slice(0, 8),
+      series: [...series.entries()].map(([date, v]) => ({ date, gross: v.gross, platform: v.platform, orders: v.orders.size })),
+      topCourses: [...byCourse.values()].sort((a, b) => b.gross - a.gross).slice(0, 8),
+      topInstructors: [...byInstructor.values()].sort((a, b) => b.gross - a.gross).slice(0, 8),
     };
   }
 }

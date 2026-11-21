@@ -1,13 +1,11 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import type { Currency, PaymentProvider, Prisma } from '@prisma/client';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { CartDto, CheckoutResultDto, ErrorCode, OrderDto } from '@edu/shared';
 import { AppException } from '../../common/app-exception';
 import type { AuthUser } from '../../common/decorators/auth';
 import { ENV, type Env } from '../../config/env';
 import { isUniqueViolation, PrismaService, type Tx } from '../../infra/prisma/prisma.service';
-import { StorageService } from '../../infra/storage/storage.service';
-import { sniffImage } from '../account/image-sniff';
 import { courseCardInclude, CoursePresenter } from '../catalog/course.presenter';
 import { FulfillmentService } from './fulfillment.service';
 import { GatewayRegistry } from './gateways/gateway.registry';
@@ -15,7 +13,7 @@ import { DEFAULT_COMMISSION_BPS, priceIn, splitRevenue } from './pricing';
 
 export const orderInclude = {
   items: { include: { course: { select: { slug: true, title: true } } } },
-  payments: { orderBy: { createdAt: 'desc' as const }, take: 1, include: { manualProof: { select: { status: true } } } },
+  payments: { orderBy: { createdAt: 'desc' as const }, take: 1 },
   user: { select: { name: true, email: true, phone: true } },
 } satisfies Prisma.OrderInclude;
 type OrderRow = Prisma.OrderGetPayload<{ include: typeof orderInclude }>;
@@ -27,7 +25,6 @@ export class CommerceService {
     private readonly presenter: CoursePresenter,
     private readonly gateways: GatewayRegistry,
     private readonly fulfillment: FulfillmentService,
-    private readonly storage: StorageService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -42,7 +39,7 @@ export class CommerceService {
     const cards = items.map((i) => this.presenter.card(i.course));
     return {
       items: cards,
-      totals: { usd: cards.reduce((s, c) => s + c.priceUsd, 0), mmk: cards.reduce((s, c) => s + c.priceMmk, 0) },
+      totals: { eur: cards.reduce((s, c) => s + c.priceEur, 0) },
     };
   }
 
@@ -91,47 +88,38 @@ export class CommerceService {
       // The buyer lock comes first, as in fulfil and fail, and everything below is read under it: checkouts
       // for one buyer run one at a time (a double click), and a payment that completes meanwhile is seen.
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
-      const [courses, enrolled, awaiting] = await Promise.all([
+      const [courses, enrolled] = await Promise.all([
         tx.course.findMany({
           where: { id: { in: ids }, status: 'PUBLISHED', deletedAt: null, isFree: false, instructorId: { not: user.id } },
           include: { instructor: { select: { instructorProfile: { select: { commissionRateBps: true } } } } },
         }),
         tx.enrollment.findMany({ where: { userId: user.id, courseId: { in: ids }, status: 'ACTIVE' }, select: { courseId: true } }),
-        // A transfer receipt already sent for a course means the buyer has paid for it: leave it out.
-        tx.orderItem.findMany({ where: { courseId: { in: ids }, order: { userId: user.id, status: 'AWAITING_APPROVAL' } }, select: { courseId: true } }),
       ]);
       const owned = new Set(enrolled.map((e) => e.courseId));
-      const inReview = new Set(awaiting.map((i) => i.courseId));
-      const buyable = courses.filter((c) => !owned.has(c.id) && !inReview.has(c.id));
-      if (buyable.length === 0 && inReview.size > 0) {
-        throw new AppException(ErrorCode.ORDER_AWAITING_APPROVAL, HttpStatus.CONFLICT, 'A transfer receipt for this course is awaiting approval');
-      }
+      const buyable = courses.filter((c) => !owned.has(c.id));
       if (buyable.length === 0) throw new AppException(ErrorCode.CART_EMPTY, HttpStatus.BAD_REQUEST, 'Nothing to buy');
 
       const defaultBps = await this.defaultCommissionBps(tx);
       const lines = buyable.map((c) => {
-        const price = priceIn(c, input.currency);
+        const price = priceIn(c);
         const bps = c.instructor.instructorProfile?.commissionRateBps ?? defaultBps;
         return { courseId: c.id, listPrice: price, finalPrice: price, commissionRateBps: bps, ...splitRevenue(price, bps) };
       });
       const total = lines.reduce((s, l) => s + l.finalPrice, 0);
-      const fx = await tx.exchangeRate.findFirst({ where: { base: 'USD', quote: 'MMK' }, orderBy: { effectiveAt: 'desc' } });
 
-      // This order replaces the buyer's earlier unpaid card/wallet orders for any of these courses (e.g.
-      // switching payment method). The whole earlier order is cancelled, even if it had other courses too.
-      // Bank-transfer orders are never replaced: the buyer may already have sent the money and still
-      // upload the receipt; if both end up paid, fulfilment books one earning and a refund request.
+      // This order replaces the buyer's earlier unpaid orders for any of these courses (e.g. switching
+      // payment method). The whole earlier order is cancelled, even if it had other courses too. If both
+      // end up paid anyway, fulfilment books one earning and a refund request.
       const earlier = await tx.order.findMany({
         where: {
           userId: user.id,
           status: 'PENDING',
           items: { some: { courseId: { in: buyable.map((c) => c.id) } } },
-          payments: { none: { provider: 'BANK_TRANSFER' } },
         },
         select: { id: true },
       });
       const order = await tx.order.create({
-        data: { userId: user.id, currency: input.currency, subtotal: total, total, fxRateUsdMmk: fx?.rate, items: { create: lines } },
+        data: { userId: user.id, currency: input.currency, subtotal: total, total, items: { create: lines } },
       });
       if (earlier.length > 0) {
         const replacedIds = earlier.map((o) => o.id);
@@ -158,7 +146,7 @@ export class CommerceService {
   async simulate(user: AuthUser, paymentId: string, outcome: 'success' | 'fail') {
     if (!this.env.PAYMENTS_SIMULATED) throw AppException.notFound('Payment');
     const payment = await this.ownPayment(user, paymentId);
-    if (payment.provider === 'BANK_TRANSFER') throw new AppException(ErrorCode.BAD_REQUEST, HttpStatus.BAD_REQUEST, 'Bank transfers are approved by an admin');
+    if (payment.provider !== 'IDEAL' && payment.provider !== 'STRIPE') throw new AppException(ErrorCode.BAD_REQUEST, HttpStatus.BAD_REQUEST, 'This payment cannot be simulated');
 
     // Same shape as real webhook handling: record the event once, then act idempotently.
     const eventId = `${payment.providerRef}:${outcome}`;
@@ -171,28 +159,6 @@ export class CommerceService {
       else if (payment.status !== 'SUCCEEDED') await this.fulfillment.fail(payment.id, 'Declined (simulated)');
       await this.prisma.paymentWebhookEvent.update({ where: { provider_eventId: { provider: payment.provider, eventId } }, data: { processedAt: new Date() } });
     }
-    return this.order(user, payment.orderId);
-  }
-
-  async uploadProof(user: AuthUser, paymentId: string, file: Express.Multer.File | undefined, body: { transferRef: string; bankName?: string }) {
-    const payment = await this.ownPayment(user, paymentId);
-    if (payment.provider !== 'BANK_TRANSFER' || payment.status === 'SUCCEEDED') {
-      throw new AppException(ErrorCode.PAYMENT_NOT_PENDING, HttpStatus.CONFLICT, 'This payment does not accept a transfer receipt');
-    }
-    const kind = file?.buffer && sniffImage(file.buffer);
-    if (!file || !kind) throw new AppException(ErrorCode.INVALID_FILE, HttpStatus.BAD_REQUEST, 'Upload a JPEG, PNG or WebP screenshot');
-    const key = `payment-proofs/${payment.id}/${randomBytes(12).toString('hex')}.${kind.ext}`;
-    await this.storage.putObject(key, file.buffer, kind.mime);
-
-    await this.prisma.$transaction([
-      this.prisma.manualPaymentProof.upsert({
-        where: { paymentId },
-        update: { imageKey: key, transferRef: body.transferRef, bankName: body.bankName ?? null, status: 'PENDING', reviewedAt: null, reviewedById: null, note: null },
-        create: { paymentId, imageKey: key, transferRef: body.transferRef, bankName: body.bankName ?? null },
-      }),
-      this.prisma.payment.update({ where: { id: paymentId }, data: { status: 'PENDING' } }),
-      this.prisma.order.update({ where: { id: payment.orderId }, data: { status: 'AWAITING_APPROVAL' } }),
-    ]);
     return this.order(user, payment.orderId);
   }
 
@@ -250,7 +216,7 @@ export function toOrderDto(o: OrderRow): OrderDto {
     paidAt: o.paidAt?.toISOString() ?? null,
     createdAt: o.createdAt.toISOString(),
     items: o.items.map((i) => ({ courseId: i.courseId, slug: i.course.slug, title: i.course.title, price: i.finalPrice })),
-    payment: p ? { id: p.id, provider: p.provider, status: p.status, proofStatus: p.manualProof?.status ?? null } : null,
+    payment: p ? { id: p.id, provider: p.provider, status: p.status } : null,
     buyer: o.user,
   };
 }

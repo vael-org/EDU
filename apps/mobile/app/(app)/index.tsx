@@ -23,7 +23,7 @@ export default function HomeScreen() {
   );
 
   const switchLanguage = async () => {
-    const next = locale === 'en' ? 'my' : 'en';
+    const next = locale === 'en' ? 'nl' : 'en';
     setLocale(next);
     const updated = await api<UserDto>('/me', { method: 'PATCH', json: { locale: toApiLocale(next) } }).catch(() => null);
     if (updated) setUser(updated);

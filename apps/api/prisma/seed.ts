@@ -18,7 +18,6 @@ const PASSWORD = 'Password123';
 const DAY = 86_400_000;
 const NOW = Date.now();
 const COMMISSION_BPS = 3000;
-const USD_MMK = 4500;
 
 // ------------------------------------------------------------- randomness
 let seed = 20261115;
@@ -44,21 +43,22 @@ const STREAMS = {
 const streamList = Object.values(STREAMS);
 
 // ------------------------------------------------------------- catalog data
+// Sample content for a demo: people, companies and figures are invented.
 const categories = [
-  { slug: 'programming', nameEn: 'Programming', nameMy: 'ပရိုဂရမ်ရေးသားခြင်း', icon: 'code' },
-  { slug: 'data-science', nameEn: 'Data Science & AI', nameMy: 'ဒေတာသိပ္ပံနှင့် AI', icon: 'brain' },
-  { slug: 'design', nameEn: 'Design', nameMy: 'ဒီဇိုင်း', icon: 'palette' },
-  { slug: 'business', nameEn: 'Business', nameMy: 'စီးပွားရေး', icon: 'briefcase' },
-  { slug: 'languages', nameEn: 'Languages', nameMy: 'ဘာသာစကားများ', icon: 'languages' },
-  { slug: 'personal-development', nameEn: 'Personal Development', nameMy: 'ကိုယ်ရည်ကိုယ်သွေး ဖွံ့ဖြိုးရေး', icon: 'sprout' },
+  { slug: 'programming', nameEn: 'Programming', nameNl: 'Programmeren', icon: 'code' },
+  { slug: 'data-science', nameEn: 'Data Science & AI', nameNl: 'Data science & AI', icon: 'brain' },
+  { slug: 'design', nameEn: 'Design', nameNl: 'Design', icon: 'palette' },
+  { slug: 'business', nameEn: 'Business', nameNl: 'Business', icon: 'briefcase' },
+  { slug: 'languages', nameEn: 'Languages', nameNl: 'Talen', icon: 'languages' },
+  { slug: 'personal-development', nameEn: 'Personal Development', nameNl: 'Persoonlijke ontwikkeling', icon: 'sprout' },
 ];
 
 const instructors = [
-  { key: 'john', name: 'John Carter', email: 'instructor2@edu.local', headline: 'Senior software engineer · 12 years building web apps', bio: 'John has shipped products at startups and large companies alike. He teaches modern JavaScript, TypeScript and React with a focus on habits that scale to real codebases.' },
-  { key: 'aye', name: 'Daw Aye Aye', email: 'instructor1@edu.local', headline: 'English teacher · IELTS examiner (Yangon)', bio: 'Daw Aye Aye has taught English in Yangon for fifteen years and helped thousands of learners pass IELTS. Her lessons are explained in Burmese with plenty of practice.' },
-  { key: 'kyaw', name: 'Dr. Kyaw Zin', email: 'kyaw.zin@edu.local', headline: 'Data scientist · PhD Machine Learning', bio: 'Kyaw Zin leads a data team in Singapore and loves turning maths into intuition. His courses go from first principles to working models.' },
-  { key: 'emma', name: 'Emma Wilson', email: 'emma.wilson@edu.local', headline: 'Product designer · ex-agency design lead', bio: 'Emma has designed apps used by millions. She teaches practical UI/UX: research, layout, typography and Figma workflows.' },
-  { key: 'minhtet', name: 'U Min Htet', email: 'min.htet@edu.local', headline: 'Entrepreneur · founder of three Myanmar SMEs', bio: 'U Min Htet teaches small-business owners how to plan, market and grow — with examples from the Myanmar market.' },
+  { key: 'john', name: 'John Carter', email: 'instructor2@edu.local', locale: 'EN', headline: 'Software engineer · sample profile', bio: 'John teaches modern JavaScript, TypeScript and React with a focus on habits that scale to real codebases. (Sample profile)' },
+  { key: 'lotte', name: 'Lotte Bakker', email: 'instructor1@edu.local', locale: 'NL', headline: 'Docent Engels · voorbeeldprofiel', bio: 'Lotte geeft Engels aan professionals. Ze legt elke les uit in het Nederlands, met veel oefening. (Voorbeeldprofiel)' },
+  { key: 'sanne', name: 'Sanne de Vries', email: 'sanne.devries@edu.local', locale: 'NL', headline: 'Data scientist · sample profile', bio: 'Sanne likes turning maths into intuition. Her courses go from first principles to working models. (Sample profile)' },
+  { key: 'emma', name: 'Emma Wilson', email: 'emma.wilson@edu.local', locale: 'EN', headline: 'Product designer · sample profile', bio: 'Emma teaches practical UI/UX: research, layout, typography and Figma workflows. (Sample profile)' },
+  { key: 'bas', name: 'Bas Jansen', email: 'bas.jansen@edu.local', locale: 'NL', headline: 'Ondernemer · voorbeeldprofiel', bio: 'Bas helpt starters hun bedrijf op te zetten: plannen, klanten vinden en groeien. (Voorbeeldprofiel)' },
 ] as const;
 
 type LessonSpec = { t: string; type: 'VIDEO' | 'ARTICLE' | 'QUIZ'; preview?: boolean };
@@ -70,8 +70,7 @@ type CourseSpec = {
   category: string;
   level: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'ALL_LEVELS';
   language: Locale;
-  usd: number; // dollars; 0 = free
-  mmk: number;
+  eur: number; // euros; 0 = free
   status?: 'PUBLISHED' | 'PENDING_REVIEW' | 'DRAFT' | 'REJECTED';
   popularity: number; // relative weight for generated enrollments
   outcomes: string[];
@@ -86,7 +85,7 @@ const Q = (t = 'Section quiz'): LessonSpec => ({ t, type: 'QUIZ' });
 const courses: CourseSpec[] = [
   {
     slug: 'modern-javascript-complete-guide', title: 'Modern JavaScript: The Complete Guide', subtitle: 'From variables to async/await — build real projects with confidence',
-    instructor: 'john', category: 'programming', level: 'BEGINNER', language: 'EN', usd: 19.99, mmk: 45000, popularity: 10,
+    instructor: 'john', category: 'programming', level: 'BEGINNER', language: 'EN', eur: 19.99, popularity: 10,
     outcomes: ['Write clean, modern JavaScript (ES2023)', 'Understand closures, prototypes and the event loop', 'Work with APIs using fetch and async/await', 'Build and deploy three small projects'],
     sections: [
       { title: 'Getting started', lessons: [V('Welcome & course tour', true), A('Setting up VS Code and Node.js'), V('Your first script')] },
@@ -101,7 +100,7 @@ const courses: CourseSpec[] = [
   },
   {
     slug: 'typescript-for-react-developers', title: 'TypeScript for React Developers', subtitle: 'Type-safe components, hooks and APIs without the frustration',
-    instructor: 'john', category: 'programming', level: 'INTERMEDIATE', language: 'EN', usd: 24.99, mmk: 55000, popularity: 7,
+    instructor: 'john', category: 'programming', level: 'INTERMEDIATE', language: 'EN', eur: 24.99, popularity: 7,
     outcomes: ['Type props, state and context correctly', 'Use generics in reusable components', 'Validate API data at runtime with Zod', 'Migrate an existing JS project gradually'],
     sections: [
       { title: 'TypeScript essentials', lessons: [V('Why TypeScript?', true), V('Types, interfaces and unions'), A('Configuring tsconfig'), Q()] },
@@ -114,7 +113,7 @@ const courses: CourseSpec[] = [
   },
   {
     slug: 'nodejs-rest-apis', title: 'Build REST APIs with Node.js & PostgreSQL', subtitle: 'Design, secure and deploy a production-ready API',
-    instructor: 'john', category: 'programming', level: 'ADVANCED', language: 'EN', usd: 29.99, mmk: 65000, popularity: 4,
+    instructor: 'john', category: 'programming', level: 'ADVANCED', language: 'EN', eur: 29.99, popularity: 4,
     outcomes: ['Design resource-oriented REST endpoints', 'Model data with PostgreSQL and an ORM', 'Implement JWT auth with refresh-token rotation', 'Write end-to-end tests and deploy with Docker'],
     sections: [
       { title: 'API design', lessons: [V('What makes an API good', true), A('HTTP status codes cheat sheet'), V('Designing resources')] },
@@ -128,7 +127,7 @@ const courses: CourseSpec[] = [
   },
   {
     slug: 'python-data-analysis', title: 'Python for Data Analysis', subtitle: 'pandas, NumPy and charts — answer real questions with data',
-    instructor: 'kyaw', category: 'data-science', level: 'BEGINNER', language: 'EN', usd: 19.99, mmk: 45000, popularity: 9,
+    instructor: 'sanne', category: 'data-science', level: 'BEGINNER', language: 'EN', eur: 19.99, popularity: 9,
     outcomes: ['Load, clean and reshape data with pandas', 'Summarise data with group-by and pivots', 'Create clear charts with matplotlib', 'Complete an end-to-end analysis project'],
     sections: [
       { title: 'Python refresher', lessons: [V('Course overview', true), V('Python in 20 minutes'), A('Installing Jupyter')] },
@@ -142,7 +141,7 @@ const courses: CourseSpec[] = [
   },
   {
     slug: 'machine-learning-foundations', title: 'Machine Learning Foundations', subtitle: 'Understand the models behind modern AI — with code you can run',
-    instructor: 'kyaw', category: 'data-science', level: 'INTERMEDIATE', language: 'EN', usd: 34.99, mmk: 79000, popularity: 6,
+    instructor: 'sanne', category: 'data-science', level: 'INTERMEDIATE', language: 'EN', eur: 34.99, popularity: 6,
     outcomes: ['Explain regression, classification and clustering', 'Train and evaluate models with scikit-learn', 'Avoid overfitting with validation', 'Understand how neural networks learn'],
     sections: [
       { title: 'What is learning?', lessons: [V('From data to predictions', true), A('Maths you actually need'), Q()] },
@@ -156,7 +155,7 @@ const courses: CourseSpec[] = [
   },
   {
     slug: 'ui-ux-design-figma', title: 'UI/UX Design with Figma', subtitle: 'Design beautiful, usable apps from research to prototype',
-    instructor: 'emma', category: 'design', level: 'BEGINNER', language: 'EN', usd: 22.99, mmk: 52000, popularity: 8,
+    instructor: 'emma', category: 'design', level: 'BEGINNER', language: 'EN', eur: 22.99, popularity: 8,
     outcomes: ['Run lightweight user research', 'Build layouts with auto-layout and grids', 'Create a reusable component library', 'Prototype and test an app design'],
     sections: [
       { title: 'Design thinking', lessons: [V('What good design feels like', true), A('Research on a budget'), V('From insight to wireframe')] },
@@ -170,7 +169,7 @@ const courses: CourseSpec[] = [
   },
   {
     slug: 'brand-identity-design', title: 'Brand Identity Design', subtitle: 'Logos, colour systems and brand guidelines that last',
-    instructor: 'emma', category: 'design', level: 'INTERMEDIATE', language: 'EN', usd: 17.99, mmk: 40000, popularity: 3,
+    instructor: 'emma', category: 'design', level: 'INTERMEDIATE', language: 'EN', eur: 17.99, popularity: 3,
     outcomes: ['Research a brand and its audience', 'Sketch and refine logo concepts', 'Build a colour and type system', 'Package a professional brand guide'],
     sections: [
       { title: 'Brand strategy', lessons: [V('What a brand really is', true), A('Brand questionnaire template'), Q()] },
@@ -179,45 +178,45 @@ const courses: CourseSpec[] = [
     quiz: [{ prompt: 'A brand guide should include…', options: ['Only the logo', 'Logo, colours, type and usage rules', 'Just colours', 'A business plan'], correct: 1, explanation: 'Guides document every element and how to use it.' }],
   },
   {
-    slug: 'ielts-speaking-burmese', title: 'IELTS Speaking Band 7+ (မြန်မာလိုရှင်းပြ)', subtitle: 'Speaking test strategies explained in Burmese, with real practice questions',
-    instructor: 'aye', category: 'languages', level: 'INTERMEDIATE', language: 'MY', usd: 14.99, mmk: 35000, popularity: 9,
-    outcomes: ['IELTS Speaking Part 1–3 ပုံစံကို နားလည်ခြင်း', 'Band 7 အတွက် စကားလုံးနှင့် သဒ္ဒါ အသုံးပြုနည်း', 'ဖြေဆိုပုံ ဗျူဟာများ', 'လက်တွေ့ လေ့ကျင့်ခန်းများ'],
+    slug: 'presenteren-in-het-engels', title: 'Presenteren in het Engels', subtitle: 'Presentaties, vergaderingen en small talk in het Engels, uitgelegd in het Nederlands',
+    instructor: 'lotte', category: 'languages', level: 'INTERMEDIATE', language: 'NL', eur: 29, popularity: 9,
+    outcomes: ['Jezelf helder voorstellen in het Engels', 'Een presentatie van vijf minuten opbouwen', 'Meepraten en je mening geven in een vergadering', 'Jezelf toetsen met een checklist'],
     sections: [
-      { title: 'စာမေးပွဲ မိတ်ဆက်', lessons: [V('IELTS Speaking ဆိုတာ', true), A('အမှတ်ပေးစနစ်'), Q('မိတ်ဆက် စာမေးပွဲ')] },
-      { title: 'Part 1 နှင့် Part 2', lessons: [V('Part 1 မေးခွန်းများ'), V('Cue card ဖြေဆိုနည်း'), V('အချိန်စီမံခြင်း')] },
-      { title: 'Part 3', lessons: [V('ဆွေးနွေးမေးခွန်းများ'), V('အမြင်ဖော်ပြနည်း'), Q('နောက်ဆုံး စာမေးပွဲ')] },
+      { title: 'Zo werkt deze cursus', lessons: [V('Welkom en hoe je deze cursus gebruikt', true), A('Waar je op let bij spreken'), Q('Quiz: de basis')] },
+      { title: 'Je presentatie opbouwen', lessons: [V('Een sterke opening'), V('Structuur: drie punten'), V('Vragen beantwoorden')] },
+      { title: 'Vergaderen en eindoefening', lessons: [V('Meepraten in een vergadering'), V('Beleefd het oneens zijn'), Q('Eindquiz')] },
     ],
     quiz: [
-      { prompt: 'IELTS Speaking တွင် အပိုင်း ဘယ်နှစ်ပိုင်း ရှိသနည်း။', options: ['၂ ပိုင်း', '၃ ပိုင်း', '၄ ပိုင်း'], correct: 1, explanation: 'Part 1, 2, 3 ဟူ၍ ၃ ပိုင်း ရှိပါသည်။' },
-      { prompt: 'Part 2 တွင် ပြင်ဆင်ချိန် ၁ မိနစ် ရသည်။', options: ['မှန်', 'မှား'], correct: 0, explanation: 'Cue card ဖတ်ပြီး ၁ မိနစ် ပြင်ဆင်ခွင့် ရပါသည်။' },
+      { prompt: 'Welke zin is een beleefde manier om het oneens te zijn?', options: ['"You are wrong."', '"I see your point, but I think…"', '"No."'], correct: 1, explanation: 'Erken eerst het standpunt van de ander en geef dan je eigen mening.' },
+      { prompt: 'Een presentatie met drie hoofdpunten is makkelijker te volgen.', options: ['Waar', 'Niet waar'], correct: 0, explanation: 'Drie punten zijn goed te onthouden voor je publiek.' },
     ],
   },
   {
-    slug: 'everyday-english-conversation', title: 'Everyday English Conversation', subtitle: 'Free course — speak naturally in daily situations (Burmese explanations)',
-    instructor: 'aye', category: 'languages', level: 'BEGINNER', language: 'MY', usd: 0, mmk: 0, popularity: 12,
-    outcomes: ['နေ့စဉ် နှုတ်ဆက်စကားများ', 'ဈေးဝယ်ခြင်းနှင့် ခရီးသွားခြင်း', 'ယုံကြည်မှုရှိရှိ ပြောဆိုနိုင်ခြင်း'],
+    slug: 'engels-voor-dagelijkse-gesprekken', title: 'Engels voor dagelijkse gesprekken', subtitle: 'Gratis cursus: spreek natuurlijk Engels in alledaagse situaties',
+    instructor: 'lotte', category: 'languages', level: 'BEGINNER', language: 'NL', eur: 0, popularity: 12,
+    outcomes: ['Mensen begroeten en een gesprek beginnen', 'Boodschappen doen en de weg vragen', 'Met meer zelfvertrouwen spreken'],
     sections: [
-      { title: 'နှုတ်ဆက်ခြင်း', lessons: [V('မိတ်ဆက်', true), V('နေ့စဉ်နှုတ်ဆက်စကားများ'), A('အသုံးများသော စကားစုများ')] },
-      { title: 'နေ့စဉ်ဘဝ', lessons: [V('ဈေးဝယ်ခြင်း'), V('လမ်းမေးခြင်း'), Q('စာမေးပွဲ')] },
+      { title: 'Begroeten', lessons: [V('Introductie', true), V('Dagelijkse begroetingen'), A('Handige zinnen')] },
+      { title: 'Het dagelijks leven', lessons: [V('Boodschappen doen'), V('De weg vragen'), Q('Quiz')] },
     ],
     quiz: [
-      { prompt: '"Good morning" ၏ အဓိပ္ပာယ်မှာ?', options: ['မင်္ဂလာနံနက်ခင်းပါ', 'ညနေခင်းမင်္ဂလာပါ', 'ကောင်းသောညပါ'], correct: 0, explanation: 'Good morning = မင်္ဂလာနံနက်ခင်းပါ' },
-      { prompt: '"How much is this?" ကို ဘယ်အခါ သုံးသနည်း။', options: ['ဈေးမေးသောအခါ', 'လမ်းမေးသောအခါ', 'နှုတ်ဆက်သောအခါ'], correct: 0, explanation: 'ပစ္စည်းဈေးနှုန်း မေးရာတွင် သုံးပါသည်။' },
+      { prompt: 'Wat betekent "Good morning"?', options: ['Goedemorgen', 'Goedenavond', 'Welterusten'], correct: 0, explanation: 'Good morning = goedemorgen.' },
+      { prompt: 'Wanneer gebruik je "How much is this?"', options: ['Als je de prijs vraagt', 'Als je de weg vraagt', 'Als je iemand begroet'], correct: 0, explanation: 'Je vraagt ermee wat iets kost.' },
     ],
   },
   {
-    slug: 'small-business-myanmar', title: 'Starting a Small Business in Myanmar', subtitle: 'လုပ်ငန်းစီမံကိန်းမှ စျေးကွက်ရှာဖွေရေးအထိ — practical, local, step by step',
-    instructor: 'minhtet', category: 'business', level: 'BEGINNER', language: 'MY', usd: 12.99, mmk: 30000, popularity: 6,
-    outcomes: ['လုပ်ငန်းစီမံကိန်း ရေးဆွဲနည်း', 'ငွေကြေးစီမံခန့်ခွဲမှု အခြေခံ', 'Facebook ဖြင့် စျေးကွက်ရှာဖွေခြင်း', 'KBZPay / Wave Pay ဖြင့် ငွေလက်ခံခြင်း'],
+    slug: 'eigen-bedrijf-starten', title: 'Je eigen bedrijf starten', subtitle: 'Van idee tot eerste klant: praktisch en stap voor stap',
+    instructor: 'bas', category: 'business', level: 'BEGINNER', language: 'NL', eur: 24.99, popularity: 6,
+    outcomes: ['Een ondernemingsplan schrijven', 'De basis van financiën en administratie', 'Klanten vinden via social media', 'Je prijs bepalen'],
     sections: [
-      { title: 'စီမံကိန်း', lessons: [V('စိတ်ကူးမှ လုပ်ငန်းသို့', true), A('စီမံကိန်း template'), V('ကုန်ကျစရိတ် တွက်ချက်ခြင်း')] },
-      { title: 'စျေးကွက်ရှာဖွေရေး', lessons: [V('Facebook page တည်ဆောက်ခြင်း'), V('ဖောက်သည်ဝန်ဆောင်မှု'), Q('နောက်ဆုံး စာမေးပွဲ')] },
+      { title: 'Het plan', lessons: [V('Van idee naar bedrijf', true), A('Template ondernemingsplan'), V('Je kosten berekenen')] },
+      { title: 'Klanten vinden', lessons: [V('Je eerste klanten bereiken'), V('Goede klantenservice'), Q('Eindquiz')] },
     ],
-    quiz: [{ prompt: 'အမြတ် = ?', options: ['ဝင်ငွေ − ကုန်ကျစရိတ်', 'ဝင်ငွေ + ကုန်ကျစရိတ်', 'ကုန်ကျစရိတ်သာ'], correct: 0, explanation: 'အမြတ်သည် ဝင်ငွေမှ ကုန်ကျစရိတ်ကို နုတ်ထားခြင်း ဖြစ်ပါသည်။' }],
+    quiz: [{ prompt: 'Winst = ?', options: ['Omzet − kosten', 'Omzet + kosten', 'Alleen de kosten'], correct: 0, explanation: 'Winst is wat overblijft als je de kosten van de omzet aftrekt.' }],
   },
   {
     slug: 'digital-marketing-essentials', title: 'Digital Marketing Essentials', subtitle: 'SEO, social media and analytics for small teams',
-    instructor: 'minhtet', category: 'business', level: 'ALL_LEVELS', language: 'EN', usd: 15.99, mmk: 36000, popularity: 5,
+    instructor: 'bas', category: 'business', level: 'ALL_LEVELS', language: 'EN', eur: 15.99, popularity: 5,
     outcomes: ['Plan a simple marketing funnel', 'Grow organic reach on social media', 'Basics of SEO that actually work', 'Measure results with analytics'],
     sections: [
       { title: 'Foundations', lessons: [V('Marketing in a digital world', true), A('Funnel worksheet'), Q()] },
@@ -227,7 +226,7 @@ const courses: CourseSpec[] = [
   },
   {
     slug: 'productivity-time-management', title: 'Productivity & Time Management', subtitle: 'Free mini-course: systems that help you finish what matters',
-    instructor: 'emma', category: 'personal-development', level: 'ALL_LEVELS', language: 'EN', usd: 0, mmk: 0, popularity: 10,
+    instructor: 'emma', category: 'personal-development', level: 'ALL_LEVELS', language: 'EN', eur: 0, popularity: 10,
     outcomes: ['Plan your week in 20 minutes', 'Beat procrastination with small steps', 'Protect deep-focus time'],
     sections: [{ title: 'Systems that work', lessons: [V('Why plans fail', true), V('Weekly planning'), A('Templates'), Q('Quick quiz')] }],
     quiz: [{ prompt: 'Time-blocking means…', options: ['Scheduling focused work in your calendar', 'Working without breaks', 'Avoiding meetings entirely'], correct: 0, explanation: 'You reserve calendar blocks for specific work.' }],
@@ -235,7 +234,7 @@ const courses: CourseSpec[] = [
   // ---- not yet public: moderation demo ----
   {
     slug: 'react-native-mobile-apps', title: 'React Native: Build Mobile Apps', subtitle: 'Ship iOS and Android apps with one codebase',
-    instructor: 'john', category: 'programming', level: 'INTERMEDIATE', language: 'EN', usd: 27.99, mmk: 63000, popularity: 0, status: 'PENDING_REVIEW',
+    instructor: 'john', category: 'programming', level: 'INTERMEDIATE', language: 'EN', eur: 27.99, popularity: 0, status: 'PENDING_REVIEW',
     outcomes: ['Build cross-platform UIs', 'Navigate with Expo Router', 'Store data securely on device'],
     sections: [
       { title: 'Getting started', lessons: [V('Welcome', true), V('Expo in 10 minutes'), A('Device setup')] },
@@ -245,7 +244,7 @@ const courses: CourseSpec[] = [
   },
   {
     slug: 'deep-learning-pytorch', title: 'Deep Learning with PyTorch', subtitle: 'CNNs, RNNs and transformers from scratch',
-    instructor: 'kyaw', category: 'data-science', level: 'ADVANCED', language: 'EN', usd: 39.99, mmk: 90000, popularity: 0, status: 'DRAFT',
+    instructor: 'sanne', category: 'data-science', level: 'ADVANCED', language: 'EN', eur: 39.99, popularity: 0, status: 'DRAFT',
     outcomes: ['Train CNNs for images', 'Understand attention'],
     sections: [{ title: 'Tensors', lessons: [V('Tensors and autograd'), A('GPU setup notes')] }],
     quiz: [{ prompt: 'Autograd computes…', options: ['Gradients', 'Datasets', 'Images'], correct: 0, explanation: 'Automatic differentiation.' }],
@@ -270,7 +269,33 @@ This lesson is a written guide you can come back to at any time.
 
 > Tip: short, regular study sessions beat long, rare ones.`;
 
-const DESCRIPTION = (c: CourseSpec) => `${c.subtitle}.
+const ARTICLE_NL = (title: string) => `## ${title}
+
+Deze les is een geschreven handleiding waar je altijd naar terug kunt gaan.
+
+### Belangrijkste punten
+
+- Lees het één keer door en probeer dan elke stap zelf.
+- Schrijf op wat je later nog eens wilt bekijken.
+- Stel een vraag in het tabblad **Vragen** als iets onduidelijk is. Je docent antwoordt daar.
+
+### Checklist
+
+1. Volg de stappen in volgorde.
+2. Controleer elke stap voordat je verdergaat.
+3. Markeer deze les als klaar als je alles hebt gedaan.
+
+> Tip: korte, regelmatige studiemomenten werken beter dan lange, af en toe.`;
+
+const DESCRIPTION_NL = (c: CourseSpec) => `${c.subtitle}.
+
+Deze cursus bestaat uit korte, gerichte lessen met praktijkvoorbeelden, notities om te downloaden en een quiz aan het eind van elk hoofdstuk, zodat je kunt controleren of je het begrijpt. Leer in je eigen tempo op de website of in de app. Je voortgang wordt bijgehouden op al je apparaten.
+
+**Voor wie is deze cursus:** voor iedereen die een duidelijke, praktische weg zoekt door ${c.title}, of je nu net begint of gaten in je kennis wilt opvullen.
+
+Rond je alle lessen af en haal je de quizzen, dan krijg je een certificaat met een uniek nummer en een QR-code die iedereen online kan controleren.`;
+
+const DESCRIPTION = (c: CourseSpec) => c.language === 'NL' ? DESCRIPTION_NL(c) : `${c.subtitle}.
 
 This course is structured as short, focused lessons with practical examples, downloadable notes and a quiz at the end of each section so you can check your understanding. Learn at your own pace on the web or the mobile app — your progress syncs across devices.
 
@@ -279,18 +304,19 @@ This course is structured as short, focused lessons with practical examples, dow
 When you finish every lesson and pass the quizzes you receive a certificate with a unique ID and QR code that anyone can verify online.`;
 
 // ----------------------------------------------------------------- people
-const firstNames = ['Aung', 'Thiri', 'Zaw', 'Hnin', 'Kaung', 'Su', 'Ye', 'Nandar', 'Htet', 'Ei', 'Phyo', 'May', 'Sai', 'Khin', 'Naing', 'Wai', 'Lucas', 'Sofia', 'Arjun', 'Mei', 'Daniel', 'Anna', 'Kenji', 'Priya'];
-const lastNames = ['Ko Ko', 'Thant', 'Min', 'Wai', 'Myat', 'Lin', 'Htun', 'Oo', 'Aung', 'Kyaw', 'Moe', 'Zin', 'Tan', 'Silva', 'Patel', 'Chen', 'Kim', 'Novak'];
+const firstNames = ['Daan', 'Sanne', 'Lucas', 'Emma', 'Milan', 'Fleur', 'Noah', 'Julia', 'Sem', 'Lotte', 'Finn', 'Noor', 'Levi', 'Saar', 'Bram', 'Eva', 'Sofia', 'Arjun', 'Mei', 'Daniel', 'Anna', 'Kenji', 'Priya', 'Yusuf'];
+const lastNames = ['de Jong', 'Jansen', 'de Vries', 'van den Berg', 'Bakker', 'Visser', 'Smit', 'Meijer', 'de Boer', 'Mulder', 'Bos', 'Vos', 'Peters', 'Hendriks', 'Patel', 'Chen', 'Kim', 'Novak'];
+// Seeded reviews are samples and say so in the text.
 const reviewTexts = [
-  'Clear explanations and great pacing. The quizzes really helped me remember.',
-  'Exactly what I needed — practical and to the point.',
-  'Good course overall, some videos could be a bit shorter.',
-  'The instructor answers questions quickly. Highly recommended!',
-  'I finally understand this topic. Thank you!',
-  'Solid content, I would love a follow-up advanced course.',
-  'ရှင်းလင်းပြီး နားလည်ရလွယ်ပါတယ်။ ကျေးဇူးတင်ပါတယ်။',
-  'မြန်မာလို ရှင်းပြထားလို့ အရမ်းအဆင်ပြေပါတယ်။',
-  'Well organised and easy to follow on my phone.',
+  'Sample review: clear explanations and great pacing. The quizzes really helped me remember.',
+  'Sample review: exactly what I needed, practical and to the point.',
+  'Sample review: good course overall, some videos could be a bit shorter.',
+  'Sample review: the instructor answers questions quickly.',
+  'Sample review: I finally understand this topic. Thank you!',
+  'Sample review: solid content, I would love a follow-up advanced course.',
+  'Voorbeeldreview: heldere uitleg en een fijn tempo. Bedankt!',
+  'Voorbeeldreview: duidelijk opgebouwd, ik kon het goed volgen naast mijn werk.',
+  'Sample review: well organised and easy to follow on my phone.',
   null,
 ];
 const questions = [
@@ -313,14 +339,13 @@ async function main() {
       { key: 'refund_window_days', value: 14 },
     ],
   });
-  await prisma.exchangeRate.create({ data: { base: 'USD', quote: 'MMK', rate: USD_MMK, source: 'seed' } });
   for (const platform of ['IOS', 'ANDROID'] as const) {
     await prisma.appVersionPolicy.create({
       data: { platform, minVersion: '1.0.0', latestVersion: '1.0.0', storeUrl: platform === 'IOS' ? 'https://apps.apple.com/app/id0000000000' : 'https://play.google.com/store/apps/details?id=com.edu.app' },
     });
   }
   const cats = new Map<string, string>();
-  for (const [i, c] of categories.entries()) cats.set(c.slug, (await prisma.category.create({ data: { ...c, position: i } })).id);
+  for (const [i, c] of categories.entries()) cats.set(c.slug, (await prisma.category.create({ data: { ...c, nameMy: '', position: i } })).id);
 
   // ------------------------------------------------------------- users
   const mkUser = (data: { name: string; email?: string; phone?: string; role?: 'LEARNER' | 'INSTRUCTOR' | 'ADMIN'; locale?: Locale; createdAt?: Date }) =>
@@ -332,7 +357,7 @@ async function main() {
         phone: data.phone,
         phoneVerifiedAt: data.phone ? new Date() : null,
         role: data.role ?? 'LEARNER',
-        locale: data.locale ?? 'EN',
+        locale: data.locale ?? 'NL',
         passwordHash,
         createdAt: data.createdAt ?? daysAgo(120),
       },
@@ -341,17 +366,17 @@ async function main() {
   const admin = await mkUser({ name: 'Admin', email: 'admin@edu.local', role: 'ADMIN', createdAt: daysAgo(200) });
   const instructorIds: Record<string, string> = {};
   for (const ins of instructors) {
-    const u = await mkUser({ name: ins.name, email: ins.email, role: 'INSTRUCTOR', createdAt: daysAgo(180), locale: ins.key === 'aye' || ins.key === 'minhtet' ? 'MY' : 'EN' });
+    const u = await mkUser({ name: ins.name, email: ins.email, role: 'INSTRUCTOR', createdAt: daysAgo(180), locale: ins.locale });
     await prisma.instructorProfile.create({ data: { userId: u.id, status: 'APPROVED', reviewedAt: daysAgo(170), headline: ins.headline, bio: ins.bio } });
     instructorIds[ins.key] = u.id;
   }
 
-  const demoLearner = await mkUser({ name: 'Ko Min Thu', email: 'learner1@edu.local', createdAt: daysAgo(75) });
-  const phoneLearner = await mkUser({ name: 'Ma Su Su', phone: '+959781234567', locale: 'MY', createdAt: daysAgo(40) });
-  const transferLearner = await mkUser({ name: 'Sarah Lee', email: 'learner3@edu.local', createdAt: daysAgo(20) });
-  const applicant = await mkUser({ name: 'Daw Hla Hla', email: 'applicant@edu.local', createdAt: daysAgo(5), locale: 'MY' });
+  const demoLearner = await mkUser({ name: 'Daan Mulder', email: 'learner1@edu.local', createdAt: daysAgo(75) });
+  const phoneLearner = await mkUser({ name: 'Fleur Jansen', phone: '+31612345678', createdAt: daysAgo(40) });
+  const englishLearner = await mkUser({ name: 'Sarah Lee', email: 'learner3@edu.local', locale: 'EN', createdAt: daysAgo(20) });
+  const applicant = await mkUser({ name: 'Pieter de Boer', email: 'applicant@edu.local', createdAt: daysAgo(5) });
   await prisma.instructorProfile.create({
-    data: { userId: applicant.id, status: 'PENDING', headline: 'Mathematics teacher (Mandalay)', bio: 'I have taught high-school mathematics for ten years and want to publish exam-preparation courses in Burmese.' },
+    data: { userId: applicant.id, status: 'PENDING', headline: 'Wiskundedocent (voorbeeldprofiel)', bio: 'Ik geef al tien jaar wiskunde op de middelbare school en wil cursussen maken ter voorbereiding op het eindexamen.' },
   });
 
   const crowd = [];
@@ -362,8 +387,8 @@ async function main() {
       await mkUser({
         name,
         email: usesPhone ? undefined : `${name.toLowerCase().replace(/[^a-z]+/g, '.')}.${i}@example.com`,
-        phone: usesPhone ? `+9597${String(80000000 + i * 7919).slice(0, 8)}` : undefined,
-        locale: usesPhone ? 'MY' : 'EN',
+        phone: usesPhone ? `+316${String(20000000 + i * 7919).slice(0, 8)}` : undefined,
+        locale: i % 4 === 0 ? 'EN' : 'NL',
         createdAt: daysAgo(int(1, 90)),
       }),
     );
@@ -387,9 +412,8 @@ async function main() {
         language: spec.language,
         instructorId,
         categoryId: cats.get(spec.category)!,
-        isFree: spec.usd === 0,
-        priceUsd: Math.round(spec.usd * 100),
-        priceMmk: spec.mmk,
+        isFree: spec.eur === 0,
+        priceEur: Math.round(spec.eur * 100),
         status,
         submittedAt: status === 'PENDING_REVIEW' ? daysAgo(1) : status === 'PUBLISHED' ? daysAgo(int(60, 150)) : null,
         publishedAt: status === 'PUBLISHED' ? daysAgo(int(60, 150)) : null,
@@ -417,7 +441,7 @@ async function main() {
               subtitles: {
                 create: [
                   { language: 'en', label: 'English', fileKey: '/demo/subtitles/en.vtt' },
-                  { language: 'my', label: 'မြန်မာ', fileKey: '/demo/subtitles/my.vtt' },
+                  { language: 'nl', label: 'Nederlands', fileKey: '/demo/subtitles/nl.vtt' },
                 ],
               },
             },
@@ -427,7 +451,7 @@ async function main() {
         else durationSec = 180;
         total += durationSec;
         const lesson = await prisma.lesson.create({
-          data: { sectionId: section.id, title: l.t, type: l.type, position: li, isPreview: !!l.preview, durationSec, videoId, articleBody: l.type === 'ARTICLE' ? ARTICLE(l.t) : null },
+          data: { sectionId: section.id, title: l.t, type: l.type, position: li, isPreview: !!l.preview, durationSec, videoId, articleBody: l.type === 'ARTICLE' ? (spec.language === 'NL' ? ARTICLE_NL(l.t) : ARTICLE(l.t)) : null },
         });
         b.lessons.push({ id: lesson.id, type: l.type });
         if (l.type === 'QUIZ') {
@@ -464,14 +488,14 @@ async function main() {
     return published[0]!;
   };
 
-  async function enroll(userId: string, course: Built, at: Date, opts: { provider?: PaymentProvider; currency?: Currency; progress?: number } = {}) {
+  async function enroll(userId: string, course: Built, at: Date, opts: { provider?: PaymentProvider; progress?: number } = {}) {
     const exists = await prisma.enrollment.findUnique({ where: { userId_courseId: { userId, courseId: course.id } } });
     if (exists) return null;
     let orderItemId: string | undefined;
-    if (course.spec.usd > 0) {
-      const currency: Currency = opts.currency ?? (rand() < 0.6 ? 'MMK' : 'USD');
-      const provider: PaymentProvider = opts.provider ?? (currency === 'MMK' ? pick(['KBZPAY', 'KBZPAY', 'BANK_TRANSFER'] as const) : 'STRIPE');
-      const price = currency === 'USD' ? Math.round(course.spec.usd * 100) : course.spec.mmk;
+    if (course.spec.eur > 0) {
+      const currency: Currency = 'EUR';
+      const provider: PaymentProvider = opts.provider ?? pick(['IDEAL', 'IDEAL', 'IDEAL', 'STRIPE'] as const);
+      const price = Math.round(course.spec.eur * 100);
       const platformFee = Math.floor((price * COMMISSION_BPS) / 10_000);
       const order = await prisma.order.create({
         data: {
@@ -480,12 +504,11 @@ async function main() {
           currency,
           subtotal: price,
           total: price,
-          fxRateUsdMmk: USD_MMK,
           paidAt: at,
           createdAt: at,
           invoiceNumber: `INV-${at.getFullYear()}-${randomBytes(4).toString('hex').toUpperCase()}`,
           items: { create: { courseId: course.id, listPrice: price, finalPrice: price, commissionRateBps: COMMISSION_BPS, platformFee, instructorShare: price - platformFee } },
-          payments: { create: { provider, providerRef: provider === 'BANK_TRANSFER' ? null : `sim_${provider.toLowerCase()}_${randomBytes(9).toString('hex')}`, status: 'SUCCEEDED', amount: price, currency, idempotencyKey: randomBytes(16).toString('hex'), createdAt: at } },
+          payments: { create: { provider, providerRef: `sim_${provider.toLowerCase()}_${randomBytes(9).toString('hex')}`, status: 'SUCCEEDED', amount: price, currency, idempotencyKey: randomBytes(16).toString('hex'), createdAt: at } },
         },
         include: { items: true },
       });
@@ -511,7 +534,7 @@ async function main() {
       data: {
         userId,
         courseId: course.id,
-        source: course.spec.usd > 0 ? 'PURCHASE' : 'FREE',
+        source: course.spec.eur > 0 ? 'PURCHASE' : 'FREE',
         orderItemId,
         enrolledAt: at,
         progressPercent: completed ? 100 : Math.floor((doneCount / course.lessons.length) * 100),
@@ -557,38 +580,13 @@ async function main() {
 
   // Demo learner: a mix of states to show off the player.
   const bySlug = (s: string) => built.find((b) => b.spec.slug === s)!;
-  await enroll(demoLearner.id, bySlug('modern-javascript-complete-guide'), daysAgo(30), { progress: 40, currency: 'USD', provider: 'STRIPE' });
+  await enroll(demoLearner.id, bySlug('modern-javascript-complete-guide'), daysAgo(30), { progress: 40, provider: 'STRIPE' });
   await enroll(demoLearner.id, bySlug('productivity-time-management'), daysAgo(25), { progress: 100 });
-  await enroll(demoLearner.id, bySlug('ui-ux-design-figma'), daysAgo(6), { progress: 15, currency: 'MMK', provider: 'KBZPAY' });
+  await enroll(demoLearner.id, bySlug('ui-ux-design-figma'), daysAgo(6), { progress: 15, provider: 'IDEAL' });
   await prisma.cartItem.create({ data: { userId: demoLearner.id, courseId: bySlug('python-data-analysis').id } });
-  await enroll(phoneLearner.id, bySlug('ielts-speaking-burmese'), daysAgo(12), { progress: 60, currency: 'MMK', provider: 'KBZPAY' });
-  await enroll(phoneLearner.id, bySlug('everyday-english-conversation'), daysAgo(15), { progress: 100 });
-
-  // Pending bank transfer waiting for an admin.
-  const ml = bySlug('machine-learning-foundations');
-  const fee = Math.floor((ml.spec.mmk * COMMISSION_BPS) / 10_000);
-  await prisma.order.create({
-    data: {
-      userId: transferLearner.id,
-      status: 'AWAITING_APPROVAL',
-      currency: 'MMK',
-      subtotal: ml.spec.mmk,
-      total: ml.spec.mmk,
-      fxRateUsdMmk: USD_MMK,
-      createdAt: daysAgo(0, 3),
-      items: { create: { courseId: ml.id, listPrice: ml.spec.mmk, finalPrice: ml.spec.mmk, commissionRateBps: COMMISSION_BPS, platformFee: fee, instructorShare: ml.spec.mmk - fee } },
-      payments: {
-        create: {
-          provider: 'BANK_TRANSFER',
-          status: 'PENDING',
-          amount: ml.spec.mmk,
-          currency: 'MMK',
-          idempotencyKey: randomBytes(16).toString('hex'),
-          manualProof: { create: { imageKey: '/demo/receipt.svg', transferRef: 'KBZ-20261114-88231', bankName: 'KBZ Bank' } },
-        },
-      },
-    },
-  });
+  await enroll(phoneLearner.id, bySlug('presenteren-in-het-engels'), daysAgo(12), { progress: 60, provider: 'IDEAL' });
+  await enroll(phoneLearner.id, bySlug('engels-voor-dagelijkse-gesprekken'), daysAgo(15), { progress: 100 });
+  await enroll(englishLearner.id, bySlug('machine-learning-foundations'), daysAgo(3), { progress: 10, provider: 'IDEAL' });
 
   // --------------------------------------------------- reviews & Q&A
   for (const b of published) {
@@ -625,7 +623,7 @@ async function main() {
 
   const counts = await Promise.all([prisma.user.count(), prisma.course.count(), prisma.enrollment.count(), prisma.order.count({ where: { status: 'PAID' } }), prisma.review.count()]);
   console.log(`Seeded users=${counts[0]} courses=${counts[1]} enrollments=${counts[2]} paidOrders=${counts[3]} reviews=${counts[4]}`);
-  console.log(`Logins (password ${PASSWORD}): admin@edu.local · instructor2@edu.local · learner1@edu.local · learner3@edu.local · phone 09781234567`);
+  console.log(`Logins (password ${PASSWORD}): admin@edu.local · instructor2@edu.local · learner1@edu.local · learner3@edu.local · phone 0612345678`);
 }
 
 main()

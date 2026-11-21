@@ -11,7 +11,6 @@ import {
   type TextInputProps,
   type TextProps,
 } from 'react-native';
-import { useI18n } from '../i18n';
 
 export function useTheme() {
   const dark = useColorScheme() === 'dark';
@@ -28,17 +27,10 @@ export function useTheme() {
   };
 }
 
-/** Text that switches to a Unicode Myanmar font (and roomier line height) for Burmese. */
+/** Text in the theme colour. */
 export function Text({ style, ...props }: TextProps) {
-  const { locale } = useI18n();
   const theme = useTheme();
-  const my = locale === 'my';
-  return (
-    <RNText
-      {...props}
-      style={[{ color: theme.text, fontSize: 16 }, my && { fontFamily: 'NotoSansMyanmar_400Regular', lineHeight: 28 }, style]}
-    />
-  );
+  return <RNText {...props} style={[{ color: theme.text, fontSize: 16 }, style]} />;
 }
 
 export const Field = forwardRef<TextInput, TextInputProps & { label: string; error?: string }>(function Field({ label, error, style, ...props }, ref) {

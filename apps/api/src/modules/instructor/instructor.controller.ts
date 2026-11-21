@@ -43,7 +43,7 @@ export class InstructorController {
   }
 
   @Patch('courses/:id')
-  @ApiOperation({ summary: 'updateCourse incl. setPrice (USD cents / MMK)' })
+  @ApiOperation({ summary: 'updateCourse incl. setPrice (euro cents)' })
   update(@CurrentUser() u: AuthUser, @Param('id') id: string, @ZBody(UpdateCourseSchema) b: z.output<typeof UpdateCourseSchema>) {
     return this.svc.update(u, id, b);
   }

@@ -75,7 +75,7 @@ export default async function HomePage() {
                 <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent text-accent-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                   <Icon className="h-5 w-5" />
                 </span>
-                <p className="mt-3 font-semibold leading-tight">{locale === 'my' ? c.nameMy : c.nameEn}</p>
+                <p className="mt-3 font-semibold leading-tight">{locale === 'nl' ? c.nameNl || c.nameEn : c.nameEn}</p>
                 <p className="text-xs text-muted-foreground">{t('catalog.results', { count: c.courseCount })}</p>
               </Link>
             );

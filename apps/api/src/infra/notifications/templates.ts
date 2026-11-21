@@ -1,30 +1,33 @@
 import type { Locale, OtpPurpose } from '@prisma/client';
 
-const PURPOSE: Record<Locale, Record<OtpPurpose, string>> = {
+type Lang = 'EN' | 'NL';
+
+const PURPOSE: Record<Lang, Record<OtpPurpose, string>> = {
   EN: {
     REGISTER: 'verify your account',
     LOGIN: 'sign in',
     RESET_PASSWORD: 'reset your password',
     CHANGE_CONTACT: 'confirm your new email/phone',
   },
-  MY: {
-    REGISTER: 'အကောင့်အတည်ပြုရန်',
-    LOGIN: 'ဝင်ရောက်ရန်',
-    RESET_PASSWORD: 'စကားဝှက်ပြန်လည်သတ်မှတ်ရန်',
-    CHANGE_CONTACT: 'အီးမေးလ်/ဖုန်းအသစ် အတည်ပြုရန်',
+  NL: {
+    REGISTER: 'je account te bevestigen',
+    LOGIN: 'in te loggen',
+    RESET_PASSWORD: 'je wachtwoord opnieuw in te stellen',
+    CHANGE_CONTACT: 'je nieuwe e-mailadres of telefoonnummer te bevestigen',
   },
 };
 
+/** Dutch for NL; English for everything else, including the legacy MY setting. */
 export function otpMessage(locale: Locale, purpose: OtpPurpose, code: string, ttlMinutes: number) {
-  if (locale === 'MY') {
-    const text = `EDU: ${PURPOSE.MY[purpose]} ကုဒ်မှာ ${code} ဖြစ်ပါသည်။ ${ttlMinutes} မိနစ်အတွင်း သက်တမ်းကုန်ပါမည်။ ဤကုဒ်ကို မည်သူ့ကိုမျှ မပေးပါနှင့်။`;
-    return { subject: `EDU အတည်ပြုကုဒ် ${code}`, text, html: wrapHtml(text, code) };
+  if (locale === 'NL') {
+    const text = `EDU: je code om ${PURPOSE.NL[purpose]} is ${code}. De code verloopt over ${ttlMinutes} minuten. Deel deze code met niemand.`;
+    return { subject: `Je EDU-code: ${code}`, text, html: wrapHtml(text, code, 'nl') };
   }
   const text = `EDU: your code to ${PURPOSE.EN[purpose]} is ${code}. It expires in ${ttlMinutes} minutes. Never share this code.`;
-  return { subject: `Your EDU code: ${code}`, text, html: wrapHtml(text, code) };
+  return { subject: `Your EDU code: ${code}`, text, html: wrapHtml(text, code, 'en') };
 }
 
-function wrapHtml(text: string, code: string) {
-  return `<!doctype html><html><body style="font-family:'Noto Sans Myanmar',Arial,sans-serif;padding:24px">
+function wrapHtml(text: string, code: string, lang: 'en' | 'nl') {
+  return `<!doctype html><html lang="${lang}"><body style="font-family:Arial,sans-serif;padding:24px">
 <p style="font-size:28px;letter-spacing:6px;font-weight:700">${code}</p><p>${text}</p></body></html>`;
 }

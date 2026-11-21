@@ -1,11 +1,9 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { AddToCartSchema, CheckoutSchema, PaymentProofSchema, SimulatePaymentSchema } from '@edu/shared';
+import { Controller, Delete, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { AddToCartSchema, CheckoutSchema, SimulatePaymentSchema } from '@edu/shared';
 import type { z } from 'zod';
 import { Authenticated, AuthUser, CurrentUser } from '../../common/decorators/auth';
 import { ZBody } from '../../common/decorators/zod';
-import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { CommerceService } from './commerce.service';
 
 @ApiTags('commerce')
@@ -54,19 +52,6 @@ export class CommerceController {
   @ApiOperation({ summary: 'DEMO ONLY: simulated provider confirms or declines the payment' })
   simulate(@CurrentUser() u: AuthUser, @Param('id') id: string, @ZBody(SimulatePaymentSchema) b: z.output<typeof SimulatePaymentSchema>) {
     return this.commerce.simulate(u, id, b.outcome);
-  }
-
-  @Post('payments/:id/proof')
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 8 * 1024 * 1024, files: 1 } }))
-  @ApiConsumes('multipart/form-data')
-  @ApiOperation({ summary: 'manualPayment: upload a bank-transfer screenshot for admin approval' })
-  proof(
-    @CurrentUser() u: AuthUser,
-    @Param('id') id: string,
-    @Body(new ZodValidationPipe(PaymentProofSchema)) b: z.output<typeof PaymentProofSchema>,
-    @UploadedFile() file?: Express.Multer.File,
-  ) {
-    return this.commerce.uploadProof(u, id, file, b);
   }
 
   @Get('me/orders')

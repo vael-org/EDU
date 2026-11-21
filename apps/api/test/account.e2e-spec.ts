@@ -11,9 +11,11 @@ describe('Account (e2e)', () => {
   it('updates the profile', async () => {
     await createUser(ctx, { email: 'p@test.local' });
     const s = await login(ctx, 'p@test.local');
-    const res = await ctx.http().patch('/v1/me').set(s.auth).send({ name: 'မောင်မောင်', locale: 'MY' });
+    const res = await ctx.http().patch('/v1/me').set(s.auth).send({ name: 'Sanne de Vries', locale: 'NL' });
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ name: 'မောင်မောင်', locale: 'MY' });
+    expect(res.body).toMatchObject({ name: 'Sanne de Vries', locale: 'NL' });
+    // the old Burmese setting is no longer offered
+    expect((await ctx.http().patch('/v1/me').set(s.auth).send({ locale: 'MY' })).status).toBe(400);
   });
 
   it('uploads an avatar and rejects non-images', async () => {

@@ -1,16 +1,16 @@
 import en from './en.json';
-import my from './my.json';
+import nl from './nl.json';
 
 export type Messages = typeof en;
-export type AppLocale = 'en' | 'my';
+export type AppLocale = 'nl' | 'en';
 
-export const messages: Record<AppLocale, Messages> = { en, my };
-export const SUPPORTED_LOCALES: AppLocale[] = ['en', 'my'];
-export const DEFAULT_LOCALE: AppLocale = 'en';
+export const messages: Record<AppLocale, Messages> = { nl, en };
+export const SUPPORTED_LOCALES: AppLocale[] = ['nl', 'en'];
+export const DEFAULT_LOCALE: AppLocale = 'nl';
 
-/** API uses EN/MY, clients use BCP-47 "en"/"my". */
-export const toApiLocale = (l: AppLocale) => (l === 'my' ? 'MY' : 'EN') as 'EN' | 'MY';
-export const fromApiLocale = (l: string): AppLocale => (l === 'MY' ? 'my' : 'en');
+/** API uses NL/EN, clients use BCP-47 "nl"/"en". A legacy "MY" account setting reads as English. */
+export const toApiLocale = (l: AppLocale) => (l === 'en' ? 'EN' : 'NL') as 'EN' | 'NL';
+export const fromApiLocale = (l: string): AppLocale => (l === 'NL' ? 'nl' : 'en');
 
 /** Tiny interpolating lookup: t(messages.en, 'auth.otpSentTo', { destination }). */
 export function translate(

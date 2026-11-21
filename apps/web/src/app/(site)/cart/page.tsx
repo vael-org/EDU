@@ -50,7 +50,7 @@ export default async function CartPage() {
               ))}
             </ul>
           </section>
-          <CheckoutPanel totals={cart.totals} defaultCurrency={currency} />
+          <CheckoutPanel totals={cart.totals} />
         </div>
       )}
     </div>

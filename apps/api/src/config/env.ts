@@ -51,7 +51,7 @@ export const envSchema = z
     SWAGGER_ENABLED: bool.default(true),
     /** Public web origin, used in certificate QR codes and links in emails. */
     WEB_URL: z.string().url().default('http://localhost:3000'),
-    /** Demo mode: Stripe/KBZPay payments are simulated (no external accounts). Must be false in production. */
+    /** Demo mode: iDEAL and card payments are simulated (no external accounts). Must be false in production. */
     PAYMENTS_SIMULATED: bool.default(true),
   })
   .superRefine((env, ctx) => {
