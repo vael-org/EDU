@@ -65,6 +65,8 @@ pnpm --filter @edu/mobile dev        # Expo dev server
 | http://localhost:9001 | S3 console (user `minio`, password `minio-secret`) |
 
 OTP SMS messages are printed to the worker log until an SMS gateway is chosen. Phone numbers without a country code are read as Dutch (06…).
+
+**Demo phone numbers are in the real Dutch mobile range** (06…, +316…); they are made up but could belong to someone. Never connect a real SMS gateway to a database that holds the demo data.
 ### Seeded accounts (password `Password123`)
 
 | Role | Login |
