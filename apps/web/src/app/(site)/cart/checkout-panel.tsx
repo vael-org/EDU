@@ -74,14 +74,26 @@ function MethodOption({ selected, onSelect, icon: Icon, title, hint }: { selecte
 }
 
 export function RemoveButton({ courseId, label, icon }: { courseId: string; label: string; icon: ReactNode }) {
+  const t = useT();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   return (
     <Button variant="ghost" size="sm" disabled={busy} className="text-muted-foreground"
       onClick={async () => {
         setBusy(true);
-        await clientApi(`/cart/${courseId}`, { method: 'DELETE' }).catch(() => undefined);
-        router.refresh();
+        try {
+          await clientApi(`/cart/${courseId}`, { method: 'DELETE' });
+          router.refresh();
+        } catch (e) {
+          // Signed out meanwhile (session expired, signed out on another device): sign in again, then back here.
+          if (e instanceof ClientApiError && e.status === 401) {
+            router.push('/login?next=/cart');
+            return;
+          }
+          // Otherwise the course stays in the cart; say why and let the person try again.
+          toast.error(t(`errors.${e instanceof ClientApiError ? e.code : 'INTERNAL_ERROR'}`));
+          setBusy(false);
+        }
       }}>
       {icon} {label}
     </Button>
