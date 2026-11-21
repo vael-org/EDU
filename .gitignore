@@ -11,3 +11,7 @@ coverage
 ios/
 android/
 .DS_Store
+# Playwright output (apps/web UI tests); .auth holds the test learner's session tokens: never commit it
+test-results/
+playwright-report/
+apps/web/ui-tests/.auth/

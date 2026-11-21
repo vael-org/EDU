@@ -17,7 +17,8 @@
     "db:seed": "ts-node --transpile-only prisma/seed.ts",
     "postinstall": "prisma generate",
     "db:reset": "prisma migrate reset --force",
-    "db:seed-extras": "ts-node --transpile-only prisma/seed-chat-reports.ts"
+    "db:seed-extras": "ts-node --transpile-only prisma/seed-chat-reports.ts",
+    "ui:fixture": "ts-node --transpile-only prisma/ui-fixtures.ts"
   },
   "prisma": {
     "seed": "ts-node --transpile-only prisma/seed.ts"

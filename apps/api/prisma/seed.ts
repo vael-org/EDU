@@ -372,6 +372,7 @@ async function main() {
   }
 
   const demoLearner = await mkUser({ name: 'Daan Mulder', email: 'learner1@edu.local', createdAt: daysAgo(75) });
+  // Demo phone numbers are made up but sit in the real Dutch mobile range: never send real SMS to this data.
   const phoneLearner = await mkUser({ name: 'Fleur Jansen', phone: '+31612345678', createdAt: daysAgo(40) });
   const englishLearner = await mkUser({ name: 'Sarah Lee', email: 'learner3@edu.local', locale: 'EN', createdAt: daysAgo(20) });
   const applicant = await mkUser({ name: 'Pieter de Boer', email: 'applicant@edu.local', createdAt: daysAgo(5) });
