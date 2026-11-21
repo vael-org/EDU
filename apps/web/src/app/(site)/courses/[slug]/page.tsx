@@ -133,7 +133,11 @@ export default async function CoursePage({ params }: { params: { slug: string } 
           <section>
             <h2 className="text-xl font-bold">{t('course.content')}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              {t('course.contentMeta', { sections: course.sections.length, lessons: lessons.length, duration: formatDuration(course.totalDurationSec) })}
+              {t('course.contentMeta', {
+                sections: t('course.sectionCount', { count: course.sections.length }),
+                lessons: t('course.lessonCount', { count: lessons.length }),
+                duration: formatDuration(course.totalDurationSec),
+              })}
             </p>
             <div className="mt-4 divide-y overflow-hidden rounded-xl border">
               {course.sections.map((s, i) => (
