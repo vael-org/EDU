@@ -65,7 +65,6 @@ pnpm --filter @edu/mobile dev        # Expo dev server
 | http://localhost:9001 | S3 console (user `minio`, password `minio-secret`) |
 
 OTP SMS messages are printed to the worker log until an SMS gateway is chosen. Phone numbers without a country code are read as Dutch (06…).
-
 ### Seeded accounts (password `Password123`)
 
 | Role | Login |
@@ -89,6 +88,18 @@ pnpm test:e2e    # API end-to-end against the edu_test database (needs docker co
 pnpm lint
 pnpm typecheck
 ```
+
+Browser tests for the website (Playwright, phone width) run against the local stack with the demo data:
+
+```bash
+pnpm --filter @edu/web exec playwright install chromium   # once per machine
+pnpm db:reset                                              # demo data (wipes that database)
+pnpm --filter @edu/api build && pnpm --filter @edu/api start   # API :4000 without watch mode (see below)
+pnpm --filter @edu/web dev                                 # web :3000
+pnpm --filter @edu/web test:ui
+```
+
+Run the API without watch mode for these tests: `pnpm dev` restarts the API when it sees file changes, and a request that arrives during a restart fails ("API unreachable"), which fails a test at random. They set up their own data with `pnpm --filter @edu/api ui:fixture …` (local databases only: it refuses `NODE_ENV=production` and any `DATABASE_URL` host other than localhost or the compose `postgres` service; `cart` replaces that learner's cart) and sign in as `learner1@edu.local`, signing out an older device when the account is at its device limit.
 
 ## Auth design (Phase 1)
 
