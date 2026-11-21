@@ -271,6 +271,8 @@
     "replaced": "This order was replaced",
     "replacedBody": "You started a newer order for the same course, so this one was closed. You'll find the newer one in your purchase history.",
     "tryAgain": "Try again",
+    "unavailable": "This payment can't be completed",
+    "unavailableBody": "It uses a payment method we no longer offer. Start a new order from your cart and pay with iDEAL or credit card.",
     "viewInvoice": "View invoice",
     "goLearn": "Go to my learning",
     "processing": "Processing…"

@@ -61,6 +61,15 @@ export function PaymentFlow({ payment }: Props) {
       </Result>
     );
   }
+  if (payment.provider !== 'IDEAL' && payment.provider !== 'STRIPE') {
+    // A payment method from an earlier market (bank transfer, KBZPay): it can no longer be completed here.
+    return (
+      <Result icon={<XCircle aria-hidden className="h-14 w-14 text-muted-foreground" />} title={t('checkout.unavailable')} body={t('checkout.unavailableBody')}>
+        <Button asChild size="lg"><Link href="/cart">{t('checkout.tryAgain')}</Link></Button>
+        <Button asChild size="lg" variant="outline"><Link href="/orders">{t('nav.orders')}</Link></Button>
+      </Result>
+    );
+  }
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
       <Card className="p-6 md:p-8">
