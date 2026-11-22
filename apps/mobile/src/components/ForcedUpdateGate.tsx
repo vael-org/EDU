@@ -22,9 +22,9 @@ export function ForcedUpdateGate({ children }: { children: React.ReactNode }) {
   if (!check?.updateRequired) return <>{children}</>;
   return (
     <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: theme.bg }}>
-      <Text style={{ fontSize: 22, fontWeight: '700' }}>Update required · အပ်ဒိတ်လုပ်ရန် လိုအပ်ပါသည်</Text>
-      <Text style={{ color: theme.muted }}>Version {check.latestVersion}</Text>
-      <Button title="Update · အပ်ဒိတ်လုပ်မည်" onPress={() => Linking.openURL(check.storeUrl)} />
+      <Text style={{ fontSize: 22, fontWeight: '700' }}>Update vereist · Update required</Text>
+      <Text style={{ color: theme.muted }}>Versie · Version {check.latestVersion}</Text>
+      <Button title="Bijwerken · Update" onPress={() => Linking.openURL(check.storeUrl)} />
     </View>
   );
 }
