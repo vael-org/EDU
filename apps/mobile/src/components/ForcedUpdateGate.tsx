@@ -21,8 +21,8 @@ export function ForcedUpdateGate({ children }: { children: React.ReactNode }) {
 
   if (!check?.updateRequired) return <>{children}</>;
   return (
-    <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: theme.bg }}>
-      <Text style={{ fontSize: 22, fontWeight: '700' }}>Update vereist · Update required</Text>
+    <View style={{ flex: 1, justifyContent: 'center', padding: theme.space[5], gap: theme.space[4], backgroundColor: theme.bg }}>
+      <Text accessibilityRole="header" style={theme.type.title}>Update vereist · Update required</Text>
       <Text style={{ color: theme.muted }}>Versie · Version {check.latestVersion}</Text>
       <Button title="Bijwerken · Update" onPress={() => Linking.openURL(check.storeUrl)} />
     </View>

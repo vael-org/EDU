@@ -6,13 +6,15 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../src/auth/AuthProvider';
 import { ForcedUpdateGate } from '../src/components/ForcedUpdateGate';
 import { I18nProvider, useI18n } from '../src/i18n';
+import { useAppFonts } from '../src/theme/fonts';
 
 void SplashScreen.preventAutoHideAsync();
 
 function RootNavigator() {
   const { status } = useAuth();
   const { ready } = useI18n();
-  const loading = status === 'loading' || !ready;
+  const fontsReady = useAppFonts();
+  const loading = status === 'loading' || !ready || !fontsReady;
 
   useEffect(() => {
     if (!loading) void SplashScreen.hideAsync();
@@ -23,7 +25,7 @@ function RootNavigator() {
     <ForcedUpdateGate>
       <Stack screenOptions={{ headerShown: false }}>
         {/* expo-router 58 needs an explicit target: without one a guarded "/" shows "Unmatched Route". */}
-        <Stack.Protected guard={status === 'signedIn'} redirectTo="/login">
+        <Stack.Protected guard={status === 'signedIn'} redirectTo="/welkom">
           <Stack.Screen name="(app)" />
         </Stack.Protected>
         <Stack.Protected guard={status === 'signedOut'} redirectTo="/">

@@ -63,7 +63,7 @@ export default function VerifyScreen() {
         textContentType="oneTimeCode"
         autoComplete="one-time-code"
         maxLength={6}
-        style={{ fontSize: 24, letterSpacing: 8, textAlign: 'center' }}
+        style={[theme.type.title, { letterSpacing: 8, textAlign: 'center' }]}
       />
       <ErrorBanner message={error} />
       <Button title={t('auth.verify')} loading={busy} disabled={code.length !== 6} onPress={submit} />
