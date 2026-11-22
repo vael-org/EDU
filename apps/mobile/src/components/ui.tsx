@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, type ComponentRef } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -33,7 +33,7 @@ export function Text({ style, ...props }: TextProps) {
   return <RNText {...props} style={[{ color: theme.text, fontSize: 16 }, style]} />;
 }
 
-export const Field = forwardRef<TextInput, TextInputProps & { label: string; error?: string }>(function Field({ label, error, style, ...props }, ref) {
+export const Field = forwardRef<ComponentRef<typeof TextInput>, TextInputProps & { label: string; error?: string }>(function Field({ label, error, style, ...props }, ref) {
   const theme = useTheme();
   return (
     <View style={{ gap: 6 }}>

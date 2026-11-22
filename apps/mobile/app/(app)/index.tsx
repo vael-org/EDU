@@ -49,7 +49,7 @@ export default function HomeScreen() {
       <Text style={{ color: theme.muted }}>{user.email ?? user.phone}</Text>
       <Text style={{ color: theme.muted }}>{t('profile.role')}: {user.role}</Text>
 
-      <Button variant="outline" title={`${t('common.language')}: ${locale === 'en' ? 'English' : 'မြန်မာ'}`} onPress={switchLanguage} />
+      <Button variant="outline" title={`${t('common.language')}: ${locale === 'en' ? 'English' : 'Nederlands'}`} onPress={switchLanguage} />
 
       <Text style={{ fontSize: 18, fontWeight: '700', marginTop: 8 }}>{t('profile.devices')}</Text>
       {devices.map((d) => (
