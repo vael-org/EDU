@@ -22,10 +22,11 @@ function RootNavigator() {
   return (
     <ForcedUpdateGate>
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={status === 'signedIn'}>
+        {/* expo-router 58 needs an explicit target: without one a guarded "/" shows "Unmatched Route". */}
+        <Stack.Protected guard={status === 'signedIn'} redirectTo="/login">
           <Stack.Screen name="(app)" />
         </Stack.Protected>
-        <Stack.Protected guard={status === 'signedOut'}>
+        <Stack.Protected guard={status === 'signedOut'} redirectTo="/">
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
       </Stack>
