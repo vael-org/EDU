@@ -28,12 +28,12 @@ The site opens in Dutch; switch to English from the globe menu. Prices are in eu
 - Database: values from an earlier market (USD/MMK prices, the Burmese locale, Myanmar payment providers, bank-transfer receipts) are still in the schema, marked "legacy, unused", because removing them is destructive. A cleanup migration can drop them once no data uses them.
 - Video: lessons use public sample HLS streams (adaptive bitrate). Upload + FFmpeg transcoding, signed CDN URLs and offline downloads are not built.
 - Skipped: wishlist, cart coupons, notes/bookmarks, assignments, refunds, instructor payouts, report export, push/SMS delivery for notifications (in-app notifications work).
-- The learner experience is on the web; the Expo app still has the Phase 1 sign-in/profile screens.
+- The full learner experience is on the web. The Expo app is being built to the same level (design: Figma "EDU-APP"); today it has sign-in, profile, language and devices.
 
 ```
 apps/
   api/        NestJS REST API + BullMQ worker, Prisma schema & migrations
-  web/        Next.js 14 dashboard for instructors and admins
+  web/        Next.js 14 learner website, instructor studio and admin console
   mobile/     Expo (React Native) learner app
 packages/
   shared/     Zod schemas, enums, DTO types, error codes (used by all three apps)
@@ -80,7 +80,22 @@ Each account can be signed in on at most 2 devices (each browser counts as one);
 
 ### Mobile
 
-`EXPO_PUBLIC_API_URL` must point at the API from the phone's point of view: your machine's LAN IP for a physical device, `http://10.0.2.2:4000/v1` for the Android emulator. Expo Go works for everything except Google Sign-In, which needs a development build (`pnpm --filter @edu/mobile ios|android`) and `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` / `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`. Replace the placeholder `iosUrlScheme` in `apps/mobile/app.json` when you have the iOS client ID.
+The app uses **Expo SDK 58**. Install **Expo Go** from the app store; the store version only opens projects on the SDK it supports (SDK 58 for the Play Store version at the time of writing; an older project shows "incompatible with this version of Expo Go").
+
+Run it on a phone:
+
+```bash
+cd apps/mobile
+EXPO_PUBLIC_API_URL=http://<laptop-ip>:4000/v1 npx expo start --lan
+```
+
+Open the `exp://<laptop-ip>:8081` address it prints in Expo Go (or scan the QR code). Sign in with a seeded account above.
+
+- `EXPO_PUBLIC_API_URL` must point at the API from the phone's point of view: your machine's LAN IP for a physical device, `http://10.0.2.2:4000/v1` for the Android emulator. Phone and laptop must be able to reach each other on ports 8081 (Expo) and 4000 (API).
+- **"Failed to download remote update" or "unreachable" in Expo Go** usually means the phone can't reach the laptop: many routers isolate Wi-Fi clients. Either allow the two ports in the firewall on a network without client isolation, or put both devices on a private VPN (e.g. Tailscale) and set `REACT_NATIVE_PACKAGER_HOSTNAME=<laptop-vpn-ip>` plus the VPN IP in `EXPO_PUBLIC_API_URL`.
+- Stop the Expo dev server before installing or upgrading packages; a running server can serve a half-installed app ("Cannot find native module …") and crash.
+- Expo Go works for everything except Google Sign-In, which needs a development build (`pnpm --filter @edu/mobile ios|android`) and `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` / `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`. Apple Sign-In shows on iPhone only. Replace the placeholder `iosUrlScheme` in `apps/mobile/app.json` when you have the iOS client ID.
+- Upgrading Expo: `npx expo install expo@^<sdk>.0.0`, then `npx expo install --fix` and `npx expo-doctor`.
 
 ## Tests
 
