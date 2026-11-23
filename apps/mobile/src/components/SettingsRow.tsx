@@ -11,7 +11,7 @@ export function SettingsRow({ icon, label, value, onPress, danger }: { icon: Ico
       accessibilityRole="button"
       accessibilityLabel={value ? `${label}, ${value}` : label}
       onPress={onPress}
-      style={({ pressed }) => ({ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: theme.space[3], paddingHorizontal: theme.space[4], backgroundColor: pressed ? theme.surface : theme.bg })}
+      style={({ pressed }) => ({ minHeight: theme.size.row, flexDirection: 'row', alignItems: 'center', gap: theme.space[3], paddingHorizontal: theme.space[4], backgroundColor: pressed ? theme.surface : theme.bg })}
     >
       <Icon name={icon} color={danger ? 'danger' : 'text'} />
       <View style={{ flex: 1 }}>

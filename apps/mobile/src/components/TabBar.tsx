@@ -32,7 +32,7 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
             accessibilityLabel={label}
             accessibilityState={{ selected }}
             onPress={() => navigateToTab(route.key)}
-            style={{ flex: 1, minHeight: theme.touch.comfortable, alignItems: 'center', justifyContent: 'center', gap: 2 }}
+            style={{ flex: 1, minHeight: theme.touch.comfortable, alignItems: 'center', justifyContent: 'center', gap: theme.space[1] }}
           >
             <View style={{ width: 56, height: 28, borderRadius: theme.radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? theme.primaryTint : 'transparent' }}>
               <Icon name={tab.icon} color={selected ? 'primary' : 'muted'} />

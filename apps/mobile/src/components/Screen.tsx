@@ -16,7 +16,7 @@ export function Screen({ title, children, showLocale = true }: { title?: string;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <View style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: theme.space[1] }}>
+        <View style={{ minHeight: theme.size.bar, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: theme.space[1] }}>
           {canGoBack ? <IconButton icon="chevron-left" label={t('common.back')} onPress={() => router.back()} /> : <View />}
           {showLocale ? (
             <Button

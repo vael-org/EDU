@@ -33,7 +33,7 @@ export default function ProfileTab() {
     <Page title={t('app.tabs.profile')} tab background="paper">
       {user ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space[3] }}>
-          <View accessible={false} style={{ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.primary }}>
+          <View accessible={false} style={{ width: theme.size.avatar, height: theme.size.avatar, borderRadius: theme.size.avatar / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.primary }}>
             <Text style={[theme.type.heading, { color: theme.onPrimary }]}>{initials}</Text>
           </View>
           <View style={{ flex: 1 }}>
@@ -64,7 +64,7 @@ export default function ProfileTab() {
               accessibilityState={{ checked: locale === l }}
               accessibilityLabel={t(`app.language.${l}`)}
               onPress={() => void chooseLanguage(l)}
-              style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: theme.space[4], backgroundColor: locale === l ? theme.primaryTint : theme.bg }}
+              style={{ minHeight: theme.size.row, flexDirection: 'row', alignItems: 'center', paddingHorizontal: theme.space[4], backgroundColor: locale === l ? theme.primaryTint : theme.bg }}
             >
               <Text lang={l} style={[locale === l ? theme.type.bodyStrong : theme.type.body, { flex: 1 }]}>{t(`app.language.${l}`)}</Text>
               {locale === l ? <Icon name="check" color="primary" /> : null}

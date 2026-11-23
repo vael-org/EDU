@@ -36,7 +36,7 @@ export const Field = forwardRef<ComponentRef<typeof TextInput>, TextInputProps &
         accessibilityHint={error}
         onFocus={(e) => { setFocused(true); onFocus?.(e); }}
         onBlur={(e) => { setFocused(false); onBlur?.(e); }}
-        style={[styles.input, theme.type.body, { borderColor: edge, borderWidth: error || focused ? 2 : 1, borderRadius: theme.radius.md, color: theme.text, backgroundColor: theme.bg }, style]}
+        style={[styles.input, theme.type.body, { minHeight: theme.touch.comfortable, paddingHorizontal: theme.space[3], paddingVertical: theme.space[2], borderColor: edge, borderWidth: error || focused ? 2 : 1, borderRadius: theme.radius.md, color: theme.text, backgroundColor: theme.bg }, style]}
         {...props}
       />
       {error ? <Text style={[theme.type.metaStrong, { color: theme.danger }]}>{error}</Text> : null}
@@ -86,6 +86,6 @@ export function ErrorBanner({ message }: { message: string | null }) {
 }
 
 const styles = StyleSheet.create({
-  input: { minHeight: 48, paddingHorizontal: 12, paddingVertical: 10 },
+  input: {},
   button: { alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
 });

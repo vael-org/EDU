@@ -93,3 +93,6 @@ export const radius = { sm: 4, md: 8, lg: 12, xl: 20, full: 999 } as const;
 
 /** Minimum touch target (iOS 44 pt; Android asks 48 dp, so buttons and rows use 48). */
 export const touch = { min: 44, comfortable: 48 } as const;
+
+/** Fixed heights from the design: top bar, settings/list row, profile avatar. */
+export const size = { bar: 56, row: 56, avatar: 56 } as const;
