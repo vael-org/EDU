@@ -16,9 +16,11 @@ describe('IconButton', () => {
     expect(button).toHaveStyle({ minWidth: 44, minHeight: 44 });
   });
 
-  it('announces an unread badge in its label', async () => {
-    await render(<IconButton icon="bell" label="Meldingen" badge onPress={() => {}} />);
+  it('announces an unread badge in its label, in the language it is given', async () => {
+    const { rerender } = await render(<IconButton icon="bell" label="Meldingen" badge="nieuw" onPress={() => {}} />);
     expect(screen.getByRole('button', { name: 'Meldingen, nieuw' })).toBeTruthy();
+    await rerender(<IconButton icon="bell" label="Notifications" badge="new" onPress={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Notifications, new' })).toBeTruthy();
   });
 });
 
