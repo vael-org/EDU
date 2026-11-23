@@ -6,7 +6,7 @@ import { api } from '../../src/api/client';
 import { Icon } from '../../src/components/Icon';
 import { Group, Page } from '../../src/components/Page';
 import { ErrorState } from '../../src/components/States';
-import { Button, Text, useTheme } from '../../src/components/ui';
+import { Button, ErrorBanner, Text, useTheme } from '../../src/components/ui';
 import { useI18n } from '../../src/i18n';
 
 /** Apparaten (design): where you're signed in; sign out other devices. */
@@ -15,6 +15,7 @@ export default function DevicesScreen() {
   const theme = useTheme();
   const [devices, setDevices] = useState<DeviceDto[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
 
   const load = useCallback(() => {
     setFailed(false);
@@ -30,8 +31,13 @@ export default function DevicesScreen() {
         text: t('app.devices.signOut'),
         style: 'destructive',
         onPress: async () => {
-          await api(`/me/devices/${d.id}`, { method: 'DELETE' }).catch(() => undefined);
-          load();
+          setSignOutError(null);
+          try {
+            await api(`/me/devices/${d.id}`, { method: 'DELETE' });
+            load();
+          } catch {
+            setSignOutError(t('app.devices.signOutFailed'));
+          }
         },
       },
     ]);
@@ -40,6 +46,7 @@ export default function DevicesScreen() {
   return (
     <Page title={t('app.devices.title')} back>
       <Text style={{ color: theme.muted }}>{t('app.devices.intro')}</Text>
+      <ErrorBanner message={signOutError} />
       {failed ? (
         <ErrorState title={t('app.noConnection.title')} body={t('app.noConnection.body')} retryLabel={t('app.retry')} onRetry={load} offline />
       ) : devices ? (

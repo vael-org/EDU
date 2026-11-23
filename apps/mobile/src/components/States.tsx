@@ -35,15 +35,26 @@ export function EmptyState({ icon, title, body, actionLabel, onAction }: { icon:
   );
 }
 
-/** A failed load: what happened, and a retry. */
-export function ErrorState({ title, body, retryLabel, onRetry, offline }: { title: string; body: string; retryLabel: string; onRetry: () => void; offline?: boolean }) {
+/** A failed load: what happened, a retry, and optionally a second way out (e.g. sign out). */
+export function ErrorState({ title, body, retryLabel, onRetry, offline, secondaryLabel, onSecondary }: {
+  title: string;
+  body: string;
+  retryLabel: string;
+  onRetry: () => void;
+  offline?: boolean;
+  secondaryLabel?: string;
+  onSecondary?: () => void;
+}) {
   const theme = useTheme();
   return (
     <Centered live>
       <Badge icon={offline ? 'wifi-off' : 'alert'} tint="surface" color="muted" />
       <Text accessibilityRole="header" style={[theme.type.title, { textAlign: 'center' }]}>{title}</Text>
       <Text accessibilityRole="alert" style={{ color: theme.muted, textAlign: 'center' }}>{body}</Text>
-      <View style={{ alignSelf: 'stretch' }}><Button title={retryLabel} variant="outline" onPress={onRetry} /></View>
+      <View style={{ alignSelf: 'stretch', gap: theme.space[2] }}>
+        <Button title={retryLabel} variant="outline" onPress={onRetry} />
+        {secondaryLabel && onSecondary ? <Button title={secondaryLabel} variant="ghost" onPress={onSecondary} /> : null}
+      </View>
     </Centered>
   );
 }

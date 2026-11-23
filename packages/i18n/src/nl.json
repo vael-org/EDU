@@ -436,12 +436,17 @@
       "thisDevice": "dit apparaat",
       "activeNow": "Actief nu",
       "signOut": "Uitloggen",
-      "confirm": "{{device}} uitloggen?"
+      "confirm": "{{device}} uitloggen?",
+      "signOutFailed": "Uitloggen van dit apparaat is niet gelukt. Probeer het opnieuw."
     },
     "language": { "title": "Taal", "nl": "Nederlands", "en": "English" },
     "noConnection": {
       "title": "Geen verbinding",
       "body": "We konden je gegevens niet laden. Controleer je verbinding en probeer het opnieuw."
+    },
+    "serverError": {
+      "title": "Er ging iets mis",
+      "body": "We konden je gegevens niet laden. Probeer het later opnieuw, of log uit en weer in."
     }
   }
 }

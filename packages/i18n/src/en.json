@@ -436,12 +436,17 @@
       "thisDevice": "this device",
       "activeNow": "Active now",
       "signOut": "Sign out",
-      "confirm": "Sign out {{device}}?"
+      "confirm": "Sign out {{device}}?",
+      "signOutFailed": "Couldn't sign out that device. Try again."
     },
     "language": { "title": "Language", "nl": "Nederlands", "en": "English" },
     "noConnection": {
       "title": "No connection",
       "body": "We couldn't load your data. Check your connection and try again."
+    },
+    "serverError": {
+      "title": "Something went wrong",
+      "body": "We couldn't load your data. Try again later, or sign out and back in."
     }
   }
 }
