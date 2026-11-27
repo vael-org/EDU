@@ -1,16 +1,12 @@
 'use client';
 import { Laptop, Smartphone } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import { toast } from 'sonner';
 import type { DeviceDto, UserDto } from '@edu/shared';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { StatusBadge } from '@/components/status-badge';
 import { useT } from '@/components/i18n-provider';
-import { ClientApiError, clientApi } from '@/lib/client-api';
+import { clientApi } from '@/lib/client-api';
 
 export function Devices({ devices }: { devices: DeviceDto[] }) {
   const t = useT();
@@ -35,37 +31,23 @@ export function Devices({ devices }: { devices: DeviceDto[] }) {
   );
 }
 
+const TEACH_STATUS: Record<string, string> = {
+  DRAFT: 'You have a draft application.',
+  PENDING: 'Your application is being reviewed. You get a notification when the EDU team decides.',
+  CHANGES_REQUESTED: 'The EDU team asked for changes to your application.',
+  REJECTED: 'Your previous application was not approved. You can apply again.',
+};
+
+/** The application itself lives on /teach; the account page only shows where it stands. */
 export function TeachForm({ status, role }: { status: UserDto['instructorStatus']; role: UserDto['role'] }) {
   const t = useT();
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
   if (role !== 'LEARNER') return <p className="mt-2 text-sm text-muted-foreground">✓ {role}</p>;
-  if (status === 'PENDING') return <p className="mt-3 text-sm">Your application is <StatusBadge status="PENDING" label="under review" />. We'll notify you once an admin approves it.</p>;
   return (
-    <form
-      className="mt-4 space-y-4"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        const f = new FormData(e.currentTarget);
-        setBusy(true);
-        try {
-          await clientApi('/me/instructor-application', { method: 'POST', json: { headline: f.get('headline'), bio: f.get('bio'), website: f.get('website') || undefined } });
-          toast.success('Application submitted');
-          router.refresh();
-        } catch (err) {
-          toast.error(t(`errors.${err instanceof ClientApiError ? err.code : 'INTERNAL_ERROR'}`));
-        } finally {
-          setBusy(false);
-        }
-      }}
-    >
-      {status === 'REJECTED' && <p className="text-sm text-destructive">Your previous application was not approved. You can apply again.</p>}
-      <p className="text-sm text-muted-foreground">{t('home.teachBody')}</p>
-      <div className="space-y-2"><Label htmlFor="headline">Headline</Label><Input id="headline" name="headline" required minLength={3} placeholder="e.g. Mathematics teacher, 10 years' experience" /></div>
-      <div className="space-y-2"><Label htmlFor="bio">About you</Label><Textarea id="bio" name="bio" required minLength={20} /></div>
-      <div className="space-y-2"><Label htmlFor="website">Website ({t('common2.optional')})</Label><Input id="website" name="website" type="url" placeholder="https://" /></div>
-      <Button disabled={busy}>{t('home.teachCta')}</Button>
-    </form>
+    <div className="mt-3 space-y-3">
+      {status && status !== 'APPROVED' && <p className="flex flex-wrap items-center gap-2 text-sm"><StatusBadge status={status} /> {TEACH_STATUS[status]}</p>}
+      {!status && <p className="text-sm text-muted-foreground">{t('home.teachBody')}</p>}
+      <Button asChild variant={status ? 'outline' : 'default'}><Link href="/teach">{status ? 'Open your application' : t('home.teachCta')}</Link></Button>
+    </div>
   );
 }
 
