@@ -6,7 +6,7 @@ import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/bootstrap';
 import { loadEnv } from '../src/config/env';
 import { NotificationDispatcher } from '../src/infra/notifications/dispatcher.service';
-import type { OtpJob } from '../src/infra/notifications/notification.types';
+import type { EmailJob, OtpJob } from '../src/infra/notifications/notification.types';
 import { PrismaService } from '../src/infra/prisma/prisma.service';
 import { RedisService } from '../src/infra/redis/redis.service';
 import { StorageService } from '../src/infra/storage/storage.service';
@@ -16,10 +16,13 @@ import { SocialClaims, SocialTokenVerifier } from '../src/modules/auth/social-to
 /** Captures OTPs instead of queueing them, so tests can read the code. */
 export class FakeDispatcher {
   sent: OtpJob[] = [];
+  emails: EmailJob[] = [];
   async sendOtp(job: OtpJob) {
     this.sent.push(job);
   }
-  async sendEmail() {}
+  async sendEmail(job: EmailJob) {
+    this.emails.push(job);
+  }
   lastCode(to: string): string {
     const job = [...this.sent].reverse().find((j) => j.to === to);
     if (!job) throw new Error(`No OTP sent to ${to}`);
@@ -50,6 +53,25 @@ export class FakeStorage {
   }
   publicUrl(key: string | null | undefined) {
     return key ? `https://cdn.test/${key}` : null;
+  }
+  privateObjects = new Map<string, { body: Buffer; contentType: string }>();
+  async putPrivate(key: string, body: Buffer, contentType: string) {
+    this.privateObjects.set(key, { body, contentType });
+  }
+  async getPrivate(key: string) {
+    const { Readable } = await import('node:stream');
+    const o = this.privateObjects.get(key);
+    // Same error name as S3 ("NoSuchKey") so the API's handling of a missing object is tested.
+    if (!o) throw Object.assign(new Error(`No private object ${key}`), { name: 'NoSuchKey' });
+    return Readable.from(o.body);
+  }
+  async deletePrivate(key: string) {
+    this.privateObjects.delete(key);
+  }
+  async copyPrivateToPublic(privateKey: string, publicKey: string, contentType: string) {
+    const o = this.privateObjects.get(privateKey);
+    if (!o) throw Object.assign(new Error(`No private object ${privateKey}`), { name: 'NoSuchKey' });
+    this.objects.set(publicKey, { body: o.body, contentType });
   }
 }
 
@@ -98,6 +120,7 @@ export async function resetDb(ctx: TestContext) {
   await ctx.prisma.$executeRawUnsafe(`TRUNCATE ${tables.map((t) => `"${t.tablename}"`).join(', ')} CASCADE`);
   await ctx.app.get(RedisService).flushdb();
   ctx.otps.sent = [];
+  ctx.otps.emails = [];
 }
 
 let counter = 0;
