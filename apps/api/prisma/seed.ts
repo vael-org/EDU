@@ -33,11 +33,11 @@ const int = (a: number, b: number) => a + Math.floor(rand() * (b - a + 1));
 const daysAgo = (d: number, jitterHours = 12) => new Date(NOW - d * DAY - int(0, jitterHours) * 3_600_000);
 
 // ----------------------------------------------------------------- media
+// Full-length public sample streams only: a short clip makes demo lessons look like "1 min".
 const STREAMS = {
   bunny: { url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8', sec: 596 },
   tears: { url: 'https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8', sec: 734 },
   bipbop: { url: 'https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8', sec: 600 },
-  angel: { url: 'https://storage.googleapis.com/shaka-demo-assets/angel-one-hls/hls.m3u8', sec: 60 },
   elephants: { url: 'https://playertest.longtailvideo.com/adaptive/elephants_dream_v4/index.m3u8', sec: 654 },
 } as const;
 const streamList = Object.values(STREAMS);
