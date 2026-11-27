@@ -1,5 +1,5 @@
 'use client';
-import { MoreHorizontal } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import type { UserDto } from '@edu/shared';
@@ -24,7 +24,7 @@ export function UserActions({ user }: { user: UserDto & { status: string } }) {
   };
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`Actions for ${user.name}`}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+      <DropdownMenuTrigger asChild><Button variant="outline" size="sm" aria-label={`Manage ${user.name}`}>Manage<ChevronDown className="h-4 w-4" /></Button></DropdownMenuTrigger>
       <DropdownMenuContent>
         {user.instructorStatus === 'PENDING' && (
           <>

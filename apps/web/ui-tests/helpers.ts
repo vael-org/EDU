@@ -6,6 +6,8 @@ const ROOT = resolve(__dirname, '../../..');
 
 /** The demo learner the tests use (apps/api/prisma/seed.ts). */
 export const LEARNER = 'learner1@edu.local';
+/** The demo admin (apps/api/prisma/seed.ts). */
+export const ADMIN = 'admin@edu.local';
 
 /** Creates test data through the API's own database settings (apps/api/prisma/ui-fixtures.ts). */
 export function fixture<T>(...args: string[]): T {
