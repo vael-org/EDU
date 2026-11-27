@@ -6,10 +6,12 @@ import { defineConfig, devices } from '@playwright/test';
  * the API on :4000 **without watch mode** (`pnpm --filter @edu/api start`: a watch restart makes requests fail at
  * random) and the website on :3000. Set UI_BASE_URL to test another address.
  *
- * The learner signs in once (the "sign-in" project) and the tests reuse that session: the API limits sign-in
+ * The learner signs in once (the "sign-in" project), the admin once ("admin-sign-in"), and the tests reuse that session: the API limits sign-in
  * attempts per address, and every fresh sign-in also takes one of the account's two device slots.
  */
 const phone = { ...devices['Pixel 7'], viewport: { width: 390, height: 844 }, locale: 'nl-NL' };
+/** The admin pages are used on a computer. */
+const desktop = { ...devices['Desktop Chrome'], locale: 'nl-NL' };
 
 export default defineConfig({
   testDir: './ui-tests',
@@ -23,6 +25,8 @@ export default defineConfig({
   },
   projects: [
     { name: 'sign-in', testMatch: /sign-in\.setup\.ts/, use: phone },
-    { name: 'phone', testMatch: /\.spec\.ts/, dependencies: ['sign-in'], use: { ...phone, storageState: 'ui-tests/.auth/learner.json' } },
+    { name: 'phone', testMatch: /\.spec\.ts/, testIgnore: /admin-.*\.spec\.ts/, dependencies: ['sign-in'], use: { ...phone, storageState: 'ui-tests/.auth/learner.json' } },
+    { name: 'admin-sign-in', testMatch: /admin\.setup\.ts/, use: desktop },
+    { name: 'admin', testMatch: /admin-.*\.spec\.ts/, dependencies: ['admin-sign-in'], use: { ...desktop, storageState: 'ui-tests/.auth/admin.json' } },
   ],
 });
