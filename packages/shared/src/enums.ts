@@ -17,7 +17,8 @@ export type Locale = z.infer<typeof LocaleSchema>;
 export const AuthProviderSchema = z.enum(['GOOGLE', 'APPLE']);
 export type AuthProvider = z.infer<typeof AuthProviderSchema>;
 
-export const InstructorStatusSchema = z.enum(['PENDING', 'APPROVED', 'REJECTED']);
+/** DRAFT: being filled in · PENDING: submitted, waiting · CHANGES_REQUESTED: sent back with comments. */
+export const InstructorStatusSchema = z.enum(['DRAFT', 'PENDING', 'CHANGES_REQUESTED', 'APPROVED', 'REJECTED']);
 export type InstructorStatus = z.infer<typeof InstructorStatusSchema>;
 
 /** OTP purposes a client may request directly (CHANGE_CONTACT goes through /me/contact). */

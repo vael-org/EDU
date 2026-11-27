@@ -13,3 +13,6 @@ export * from './schemas/instructor';
 export * from './types-learning';
 export * from './schemas/moderation';
 export * from './types-moderation';
+export * from './schemas/applications';
+export * from './schemas/support';
+export * from './types-applications';

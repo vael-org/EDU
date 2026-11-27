@@ -34,10 +34,3 @@ export const UpdateCurrentDeviceSchema = z.object({
   appVersion: z.string().max(32).optional(),
 });
 export type UpdateCurrentDeviceInput = z.input<typeof UpdateCurrentDeviceSchema>;
-
-export const InstructorApplicationSchema = z.object({
-  headline: z.string().trim().min(3).max(120),
-  bio: z.string().trim().min(20).max(5000),
-  website: z.url().max(300).optional(),
-});
-export type InstructorApplicationInput = z.input<typeof InstructorApplicationSchema>;

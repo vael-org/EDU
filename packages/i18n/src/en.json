@@ -72,6 +72,9 @@
     "NOT_ENROLLED": "Enroll to access this lesson.",
     "COURSE_NOT_AVAILABLE": "This course is not available.",
     "INVALID_FILE": "Upload a JPEG, PNG or WebP image.",
+    "APPLICATION_INCOMPLETE": "Some required parts of your application are still missing.",
+    "APPLICATION_LOCKED": "Your application can't be changed right now.",
+    "APPLICATION_SUBMIT_LIMIT": "You can submit at most 3 times a day. Try again tomorrow.",
     "QUIZ_ATTEMPTS_EXCEEDED": "No attempts left for this quiz.",
     "QUIZ_ATTEMPT_DUPLICATE": "This attempt was already submitted.",
     "COURSE_NOT_READY": "The course is not ready for review.",
@@ -96,6 +99,7 @@
     "markAllRead": "Mark all as read",
     "search": "Search courses, topics or instructors",
     "teach": "Teach on EDU",
+    "teachApplication": "Teaching application",
     "profile": "Profile & devices",
     "messages": "Messages"
   },
