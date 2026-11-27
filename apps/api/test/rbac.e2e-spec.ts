@@ -77,15 +77,14 @@ describe('RBAC and admin user management (e2e)', () => {
 
   it('instructor application → admin approval → INSTRUCTOR role', async () => {
     const { admin, learner, learnerSession } = await setup();
-    const apply = await ctx.http().post('/v1/me/instructor-application').set(learnerSession.auth).send({
-      headline: 'Python teacher',
-      bio: 'I have taught Python in Utrecht for eight years.',
+    // The old 3-field route is gone: it skipped the required parts, the agreements and the daily limit.
+    const old = await ctx.http().post('/v1/me/instructor-application').set(learnerSession.auth).send({ headline: 'Python teacher', bio: 'I have taught Python in Utrecht for eight years.' });
+    expect(old.status).toBe(404);
+    // A submitted application (the full flow is in instructor-applications.e2e-spec.ts); approve through the users route.
+    await ctx.prisma.instructorProfile.create({
+      data: { userId: learner.id, status: 'PENDING', application: { displayName: 'Learner Lin', headline: 'Python teacher', acceptTerms: true, acceptPrivacy: true, confirmTrue: true } },
     });
-    expect(apply.status).toBe(201);
-    expect(apply.body.instructorStatus).toBe('PENDING');
-
-    const dup = await ctx.http().post('/v1/me/instructor-application').set(learnerSession.auth).send({ headline: 'Again', bio: 'Applying a second time here.' });
-    expect(dup.body.error.code).toBe('INSTRUCTOR_APPLICATION_EXISTS');
+    expect((await ctx.http().get('/v1/me').set(learnerSession.auth)).body.instructorStatus).toBe('PENDING');
 
     const approve = await ctx.http().post(`/v1/admin/users/${learner.id}/instructor/approve`).set(admin.auth);
     expect(approve.status).toBe(200);

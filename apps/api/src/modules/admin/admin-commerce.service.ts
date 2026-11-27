@@ -30,8 +30,12 @@ export class AdminCommerceService {
   }
 
   async counts() {
-    const pendingCourses = await this.prisma.course.count({ where: { status: 'PENDING_REVIEW', deletedAt: null } });
-    return { pendingCourses };
+    const [pendingCourses, pendingApplications, openSupport] = await Promise.all([
+      this.prisma.course.count({ where: { status: 'PENDING_REVIEW', deletedAt: null } }),
+      this.prisma.instructorProfile.count({ where: { status: 'PENDING' } }),
+      this.prisma.supportTicket.count({ where: { status: 'OPEN' } }),
+    ]);
+    return { pendingCourses, pendingApplications, openSupport };
   }
 
   approveCourse(actor: AuthUser, id: string, ctx: RequestContext) {

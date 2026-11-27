@@ -6,6 +6,7 @@ import { AppException } from '../../common/app-exception';
 import type { AuthUser, RequestContext } from '../../common/decorators/auth';
 import { isUniqueViolation, PrismaService } from '../../infra/prisma/prisma.service';
 import { StorageService } from '../../infra/storage/storage.service';
+import { ApplicationsService } from '../applications/applications.service';
 import { DevicesService } from '../auth/devices.service';
 import { whereIdentifier } from '../auth/identifier.util';
 import { OtpService } from '../auth/otp.service';
@@ -26,6 +27,7 @@ export class AccountService {
     private readonly otp: OtpService,
     private readonly tokens: TokenService,
     private readonly devices: DevicesService,
+    private readonly applications: ApplicationsService,
   ) {}
 
   async getProfile(userId: string): Promise<UserDto> {
@@ -137,17 +139,9 @@ export class AccountService {
       });
     });
     if (user.avatarKey) await this.storage.deleteObject(user.avatarKey);
+    // The instructor application (legal name, contact, KvK/VAT), its files and a published portfolio go too.
+    await this.applications.eraseForUser(userId);
     // TODO(phase 7): revoke the Sign in with Apple token via Apple's REST API.
-  }
-
-  async applyAsInstructor(userId: string, input: { headline: string; bio: string; website?: string }): Promise<UserDto> {
-    const existing = await this.prisma.instructorProfile.findUnique({ where: { userId } });
-    if (existing && existing.status !== 'REJECTED') {
-      throw new AppException(ErrorCode.INSTRUCTOR_APPLICATION_EXISTS, HttpStatus.CONFLICT, `Application already ${existing.status.toLowerCase()}`);
-    }
-    const data = { headline: input.headline, bio: input.bio, website: input.website ?? null, status: 'PENDING' as const, rejectionReason: null, reviewedAt: null };
-    await this.prisma.instructorProfile.upsert({ where: { userId }, update: data, create: { userId, ...data } });
-    return this.getProfile(userId);
   }
 
   private async assertContactFree(userId: string, id: Identifier) {
