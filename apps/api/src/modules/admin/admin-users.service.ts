@@ -4,6 +4,7 @@ import { ErrorCode, Paginated, UserDto } from '@edu/shared';
 import { AppException } from '../../common/app-exception';
 import type { AuthUser, RequestContext } from '../../common/decorators/auth';
 import { PrismaService, type Tx } from '../../infra/prisma/prisma.service';
+import { ApplicationsService } from '../applications/applications.service';
 import { AuditService } from '../audit/audit.service';
 import { DevicesService } from '../auth/devices.service';
 import { OtpService } from '../auth/otp.service';
@@ -23,6 +24,7 @@ export class AdminUsersService {
     private readonly devices: DevicesService,
     private readonly otp: OtpService,
     private readonly audit: AuditService,
+    private readonly applications: ApplicationsService,
   ) {}
 
   async list(q: { page: number; pageSize: number; q?: string; role?: Role; status?: Prisma.UserWhereInput['status'] }): Promise<Paginated<AdminUserListItem>> {
@@ -135,31 +137,16 @@ export class AdminUsersService {
     return { resetCodeSent: !!contact };
   }
 
+  /** Kept for older clients; the same decision as the Applications review (publishes the portfolio, notifies). */
   async approveInstructor(actor: AuthUser, id: string, ctx: RequestContext) {
     await this.getTarget(actor, id);
-    await this.prisma.$transaction(async (tx) => {
-      const profile = await tx.instructorProfile.findUnique({ where: { userId: id } });
-      if (!profile || profile.status !== 'PENDING') {
-        throw new AppException(ErrorCode.INSTRUCTOR_APPLICATION_NOT_PENDING, HttpStatus.CONFLICT, 'No pending instructor application');
-      }
-      await tx.instructorProfile.update({ where: { userId: id }, data: { status: 'APPROVED', reviewedAt: new Date(), rejectionReason: null } });
-      // Admins keep their role; learners become instructors.
-      await tx.user.updateMany({ where: { id, role: 'LEARNER' }, data: { role: 'INSTRUCTOR' } });
-      await this.audit.log({ actorId: actor.id, action: 'instructor.approve', targetType: 'user', targetId: id, ip: ctx.ip }, tx);
-    });
+    await this.applications.approve(actor, id, undefined, ctx);
     return this.detail(id);
   }
 
   async rejectInstructor(actor: AuthUser, id: string, reason: string, ctx: RequestContext) {
     await this.getTarget(actor, id);
-    await this.prisma.$transaction(async (tx) => {
-      const profile = await tx.instructorProfile.findUnique({ where: { userId: id } });
-      if (!profile || profile.status !== 'PENDING') {
-        throw new AppException(ErrorCode.INSTRUCTOR_APPLICATION_NOT_PENDING, HttpStatus.CONFLICT, 'No pending instructor application');
-      }
-      await tx.instructorProfile.update({ where: { userId: id }, data: { status: 'REJECTED', reviewedAt: new Date(), rejectionReason: reason } });
-      await this.audit.log({ actorId: actor.id, action: 'instructor.reject', targetType: 'user', targetId: id, metadata: { reason }, ip: ctx.ip }, tx);
-    });
+    await this.applications.reject(actor, id, reason, ctx);
     return this.detail(id);
   }
 

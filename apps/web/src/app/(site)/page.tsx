@@ -117,7 +117,7 @@ export default async function HomePage() {
           <div className="relative max-w-2xl">
             <h2 className="text-3xl font-bold">{t('home.teachTitle')}</h2>
             <p className="mt-3 text-white/85">{t('home.teachBody')}</p>
-            <Button asChild size="lg" className="mt-6 bg-white text-indigo-700 hover:bg-white/90"><Link href="/account#teach">{t('home.teachCta')}</Link></Button>
+            <Button asChild size="lg" className="mt-6 bg-white text-indigo-700 hover:bg-white/90"><Link href="/teach">{t('home.teachCta')}</Link></Button>
           </div>
         </div>
       </section>

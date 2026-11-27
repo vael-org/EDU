@@ -620,11 +620,136 @@ async function main() {
     ],
   });
 
+  await seedInstructorSupport(cats, instructorIds, applicant.id, admin.id, mkUser);
   await seedChatAndReports(prisma);
 
   const counts = await Promise.all([prisma.user.count(), prisma.course.count(), prisma.enrollment.count(), prisma.order.count({ where: { status: 'PAID' } }), prisma.review.count()]);
   console.log(`Seeded users=${counts[0]} courses=${counts[1]} enrollments=${counts[2]} paidOrders=${counts[3]} reviews=${counts[4]}`);
   console.log(`Logins (password ${PASSWORD}): admin@edu.local · instructor2@edu.local · learner1@edu.local · learner3@edu.local · phone 0612345678`);
+}
+
+/**
+ * Instructor portfolios, applications and support requests (all sample content). Applications have no
+ * uploaded files: the seed can't put objects in storage, so photo/CV show as missing in the admin review.
+ */
+async function seedInstructorSupport(
+  cats: Map<string, string>,
+  instructorIds: Record<string, string>,
+  applicantId: string,
+  adminId: string,
+  mkUser: (d: { name: string; email?: string; createdAt?: Date }) => Promise<{ id: string }>,
+) {
+  const extra: Record<string, { cat: string; expertise: string[]; years: number; role: string; teach: 'NL' | 'EN' | 'NL_EN' }> = {
+    john: { cat: 'programming', expertise: ['TypeScript', 'React', 'Node.js'], years: 12, role: 'Staff engineer (sample)', teach: 'EN' },
+    lotte: { cat: 'languages', expertise: ['Business English', 'Presenting', 'Writing'], years: 9, role: 'Language trainer (sample)', teach: 'NL_EN' },
+    sanne: { cat: 'data-science', expertise: ['Python', 'Statistics', 'Machine learning'], years: 7, role: 'Data scientist (sample)', teach: 'NL_EN' },
+    emma: { cat: 'design', expertise: ['Figma', 'UX research', 'Typography'], years: 10, role: 'Product designer (sample)', teach: 'EN' },
+    bas: { cat: 'business', expertise: ['Starting a business', 'Sales', 'Planning'], years: 15, role: 'Founder (sample)', teach: 'NL' },
+  };
+  for (const [i, ins] of instructors.entries()) {
+    const x = extra[ins.key]!;
+    await prisma.instructorProfile.update({
+      where: { userId: instructorIds[ins.key]! },
+      data: {
+        slug: ins.name.toLowerCase().replace(/[^a-z]+/g, '-'),
+        publishedAt: daysAgo(170),
+        reference: `APP-${100100 + i}`,
+        submittedAt: daysAgo(172),
+        portfolio: {
+          displayName: ins.name, photoKey: null, headline: ins.headline, bio: ins.bio, categoryId: cats.get(x.cat) ?? null,
+          teachLanguage: x.teach, languages: x.teach === 'EN' ? ['EN'] : ['NL', 'EN'], years: x.years, currentRole: x.role,
+          experience: [], degree: '', institution: '', certifications: '', expertise: x.expertise,
+          website: '', linkedin: '', portfolioLinks: [], portfolioFileKey: null,
+        },
+      },
+    });
+  }
+
+  // Pieter: a complete application waiting for review.
+  await prisma.instructorProfile.update({
+    where: { userId: applicantId },
+    data: {
+      // The timeline shows events from the application's start, so the record must predate the submission.
+      createdAt: daysAgo(5),
+      reference: 'APP-104233',
+      submittedAt: daysAgo(2),
+      application: {
+        firstName: 'Pieter', lastName: 'de Boer', email: 'applicant@edu.local', phone: '', country: 'NL', city: 'Zwolle',
+        displayName: 'Pieter de Boer', headline: 'Wiskundedocent (voorbeeldprofiel)',
+        bio: 'Voorbeeldtekst. Ik geef al tien jaar wiskunde op de middelbare school, vooral in de bovenbouw van havo en vwo. Ik merk elk jaar dat leerlingen vastlopen op dezelfde onderwerpen: functies, differentiëren en kansrekening. In mijn cursussen leg ik die stof stap voor stap uit, met veel voorbeelden en oefenopgaven, zodat je goed voorbereid aan het eindexamen begint.',
+        languages: ['NL'], website: '', linkedin: '', portfolioMode: 'LINK', portfolioLinks: ['https://example.com/sample-portfolio'],
+        years: 10, currentRole: 'Docent wiskunde, voorbeeldschool', experience: [{ role: 'Docent wiskunde', organisation: 'Voorbeeldschool', period: '2015 – nu' }],
+        degree: 'Lerarenopleiding wiskunde (voorbeeld)', institution: 'Voorbeeldhogeschool', certifications: '',
+        categoryId: cats.get('personal-development') ?? null, teachLanguage: 'NL', expertise: ['Wiskunde B', 'Examentraining', 'Kansrekening'],
+        teachingLevel: 'PROFESSIONAL', courseTitle: 'Wiskunde B: eindexamentraining (voorbeeld)', courseOutline: 'Zes modules, elk met uitleg, voorbeelden en oefenexamens.',
+        sampleMode: 'LINK', sampleLink: 'https://example.com/sample-lesson', trader: 'PRIVATE', acceptTerms: true, acceptPrivacy: true, confirmTrue: true,
+      },
+    },
+  });
+
+  // A second applicant, sent back with per-field comments.
+  const noor = await mkUser({ name: 'Noor Visser', email: 'applicant2@edu.local', createdAt: daysAgo(9) });
+  await prisma.instructorProfile.create({
+    data: {
+      userId: noor.id,
+      createdAt: daysAgo(9),
+      status: 'CHANGES_REQUESTED',
+      reference: 'APP-104118',
+      submittedAt: daysAgo(4),
+      reviewedAt: daysAgo(3),
+      reviewComments: { bio: 'Tell learners what they will be able to do after your course.', sample: 'The sample video link does not open; please check the sharing settings.', _general: 'Nearly there. (Sample comments)' },
+      application: {
+        firstName: 'Noor', lastName: 'Visser', email: 'applicant2@edu.local', country: 'NL', city: 'Utrecht', displayName: 'Noor Visser',
+        headline: 'Fotograaf (voorbeeldprofiel)', bio: 'Voorbeeldtekst. Ik fotografeer bruiloften en portretten.', languages: ['NL', 'EN'], portfolioMode: 'LINK',
+        portfolioLinks: ['https://example.com/sample-photos'], years: 6, categoryId: cats.get('design') ?? null, teachLanguage: 'NL', expertise: ['Portretfotografie', 'Licht'],
+        teachingLevel: 'SOME', courseTitle: 'Portretten met daglicht (voorbeeld)', sampleMode: 'LINK', sampleLink: 'https://example.com/broken-sample',
+        trader: 'BUSINESS', businessName: 'Noor Visser Fotografie (voorbeeld)', kvk: '', acceptTerms: true, acceptPrivacy: true, confirmTrue: true,
+      },
+    },
+  });
+  await prisma.auditLog.createMany({
+    data: [
+      { actorId: noor.id, action: 'instructor.application_submit', targetType: 'user', targetId: noor.id, createdAt: daysAgo(4) },
+      { actorId: adminId, action: 'instructor.request_changes', targetType: 'user', targetId: noor.id, metadata: { note: 'Nearly there. (Sample comments)' }, createdAt: daysAgo(3) },
+      { actorId: applicantId, action: 'instructor.application_submit', targetType: 'user', targetId: applicantId, createdAt: daysAgo(2) },
+    ],
+  });
+
+  // Support requests from John (sample content): one waiting, one answered, one resolved.
+  const john = instructorIds.john!;
+  const course = await prisma.course.findFirst({ where: { instructorId: john }, select: { id: true } });
+  const ticket = (t: { category: 'PAYOUT' | 'COMPLAINT' | 'COURSE_REVIEW'; subject: string; status: 'OPEN' | 'ANSWERED' | 'RESOLVED'; days: number; messages: [boolean, string][]; note?: string }) =>
+    prisma.supportTicket.create({
+      data: {
+        instructorId: john,
+        category: t.category,
+        subject: t.subject,
+        status: t.status,
+        courseId: t.category === 'PAYOUT' ? null : (course?.id ?? null),
+        lastMessageAt: daysAgo(t.days, 0),
+        createdAt: daysAgo(t.days + 1, 0),
+        ...(t.status === 'RESOLVED' && { resolvedAt: daysAgo(t.days, 0), resolvedById: adminId, resolutionNote: t.note ?? null }),
+        messages: {
+          create: t.messages.map(([fromTeam, body], i) => ({
+            senderId: fromTeam ? adminId : john,
+            fromTeam,
+            body,
+            createdAt: new Date(daysAgo(t.days + 1, 0).getTime() + i * 3_600_000),
+            // The last message of an OPEN request is the lecturer's, unread by the team.
+            readAt: t.status === 'OPEN' && i === t.messages.length - 1 ? null : daysAgo(t.days, 0),
+          })),
+        },
+      },
+    });
+  await ticket({ category: 'PAYOUT', subject: 'When are my earnings paid out? (sample)', status: 'OPEN', days: 0, messages: [[false, 'My dashboard shows earnings as pending. When do they become available? (Sample message)']] });
+  await ticket({
+    category: 'COMPLAINT', subject: 'A learner keeps asking for refunds (sample)', status: 'ANSWERED', days: 1,
+    messages: [[false, 'One learner asked for a refund four times this week, each time after finishing a module. (Sample message)'], [true, 'Thanks for telling us. We are looking at the account and will get back to you. (Sample message)']],
+  });
+  await ticket({
+    category: 'COURSE_REVIEW', subject: 'Why was my course sent back? (sample)', status: 'RESOLVED', days: 6, note: 'Explained the missing preview lesson; the course is approved now. (Sample)',
+    messages: [[false, 'My course was rejected but I do not understand the reason. (Sample message)'], [true, 'The course needs at least one free preview lesson. Mark one lesson as preview and submit again. (Sample message)']],
+  });
 }
 
 main()

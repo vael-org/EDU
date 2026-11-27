@@ -19,4 +19,4 @@ export function tokenCookies(t: { accessToken: string; accessTokenExpiresAt: str
 }
 
 /** Paths that need a signed-in user (middleware redirects to /login?next=…). */
-export const PROTECTED_PREFIXES = ['/my-learning', '/cart', '/checkout', '/orders', '/learn', '/studio', '/admin', '/account', '/messages'];
+export const PROTECTED_PREFIXES = ['/my-learning', '/cart', '/checkout', '/orders', '/learn', '/studio', '/admin', '/account', '/messages', '/teach'];

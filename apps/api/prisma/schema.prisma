@@ -65,9 +65,35 @@ enum Currency {
 }
 
 enum InstructorStatus {
-  PENDING
+  DRAFT // application being filled in
+  PENDING // submitted, waiting for review
+  CHANGES_REQUESTED // sent back with per-field comments
   APPROVED
   REJECTED
+}
+
+enum InstructorFileKind {
+  PHOTO
+  CV
+  CERTIFICATE
+  PORTFOLIO
+  SAMPLE_VIDEO
+}
+
+enum SupportCategory {
+  PAYOUT
+  COURSE_REVIEW
+  ACCOUNT
+  LEARNER_ISSUE
+  COMPLAINT
+  OTHER
+  PORTFOLIO_CHANGE
+}
+
+enum SupportStatus {
+  OPEN
+  ANSWERED
+  RESOLVED
 }
 
 enum CourseLevel {
@@ -221,6 +247,8 @@ enum NotificationType {
   ASSIGNMENT_GRADED
   CERTIFICATE_ISSUED
   PAYOUT
+  INSTRUCTOR_APPLICATION
+  SUPPORT
 }
 
 // ------------------------------------------------------- Auth & accounts ----
@@ -283,6 +311,10 @@ model User {
   messagesSent      Message[]
   videoUploads      VideoAsset[]
   coursesModerated  Course[]               @relation("CourseModerator")
+  instructorFiles   InstructorFile[]
+  supportTickets    SupportTicket[]        @relation("SupportInstructor")
+  supportResolved   SupportTicket[]        @relation("SupportResolver")
+  supportMessages   SupportMessage[]       @relation("SupportSender")
 
   @@index([role, status])
   @@index([createdAt])
@@ -372,12 +404,76 @@ model InstructorProfile {
   rejectionReason   String?
   commissionRateBps Int? // per-instructor platform-fee override, basis points (3000 = 30%)
   payoutDetails     Json? // method + account info (no card data)
+  application       Json? // the application form (ApplicationDraftSchema in @edu/shared); public + private fields
+  reviewComments    Json? // per-field comments from the last "send back" ({ field: comment, _general?: note })
+  reference         String?          @unique // APP-xxxxxx, given at the first submit
+  submittedAt       DateTime?
+  slug              String?          @unique // public portfolio URL, set at approval
+  portfolio         Json? // public fields published at approval (and edited by the team on request)
+  publishedAt       DateTime?
   createdAt         DateTime         @default(now())
   updatedAt         DateTime         @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([status])
+  @@index([status, updatedAt])
+}
+
+// Files attached to an instructor application. PHOTO and PORTFOLIO live in the public bucket (they appear
+// on the portfolio); CV, CERTIFICATE and SAMPLE_VIDEO in the private bucket, served only to the owner and admins.
+model InstructorFile {
+  id        String             @id @default(cuid())
+  userId    String
+  kind      InstructorFileKind
+  key       String
+  mime      String
+  size      Int
+  name      String
+  createdAt DateTime           @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, kind])
+}
+
+// Lecturer ↔ EDU team conversation (support request, complaint or portfolio change request).
+model SupportTicket {
+  id             String          @id @default(cuid())
+  instructorId   String
+  category       SupportCategory
+  subject        String
+  field          String? // PORTFOLIO_CHANGE: the portfolio field to change
+  courseId       String?
+  status         SupportStatus   @default(OPEN)
+  resolutionNote String?
+  resolvedAt     DateTime?
+  resolvedById   String?
+  lastMessageAt  DateTime        @default(now())
+  createdAt      DateTime        @default(now())
+
+  instructor User             @relation("SupportInstructor", fields: [instructorId], references: [id], onDelete: Cascade)
+  resolvedBy User?            @relation("SupportResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  course     Course?          @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  messages   SupportMessage[]
+
+  @@index([status, lastMessageAt])
+  @@index([instructorId, lastMessageAt])
+}
+
+model SupportMessage {
+  id        String    @id @default(cuid())
+  ticketId  String
+  senderId  String
+  fromTeam  Boolean // sent by an admin (shown as "EDU Support")
+  body      String
+  readAt    DateTime? // read by the other side
+  createdAt DateTime  @default(now())
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  sender User          @relation("SupportSender", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, createdAt])
 }
 
 model AuditLog {
@@ -453,18 +549,19 @@ model Course {
   updatedAt        DateTime     @updatedAt
   deletedAt        DateTime?
 
-  instructor   User           @relation("CourseInstructor", fields: [instructorId], references: [id])
-  moderatedBy  User?          @relation("CourseModerator", fields: [moderatedById], references: [id])
-  category     Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  previewVideo VideoAsset?    @relation("CoursePreview", fields: [previewVideoId], references: [id], onDelete: SetNull)
-  sections     Section[]
-  enrollments  Enrollment[]
-  wishlistedBy WishlistItem[]
-  cartItems    CartItem[]
-  orderItems   OrderItem[]
-  coupons      Coupon[]
-  certificates Certificate[]
-  reviews      Review[]
+  instructor     User            @relation("CourseInstructor", fields: [instructorId], references: [id])
+  moderatedBy    User?           @relation("CourseModerator", fields: [moderatedById], references: [id])
+  category       Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  previewVideo   VideoAsset?     @relation("CoursePreview", fields: [previewVideoId], references: [id], onDelete: SetNull)
+  sections       Section[]
+  enrollments    Enrollment[]
+  wishlistedBy   WishlistItem[]
+  cartItems      CartItem[]
+  orderItems     OrderItem[]
+  coupons        Coupon[]
+  certificates   Certificate[]
+  reviews        Review[]
+  supportTickets SupportTicket[]
 
   @@index([status, publishedAt])
   @@index([categoryId, status])

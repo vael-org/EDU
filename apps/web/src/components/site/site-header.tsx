@@ -31,6 +31,10 @@ export async function SiteHeader() {
         <nav className="hidden items-center gap-1 md:flex">
           <Button asChild variant="ghost" size="sm"><Link href="/courses">{t('nav.browse')}</Link></Button>
           {viewer && <Button asChild variant="ghost" size="sm"><Link href="/my-learning">{t('nav.myLearning')}</Link></Button>}
+          {/* Guests and learners: the way in to teaching (after applying, to where the application stands). */}
+          {(!viewer || viewer.role === 'LEARNER') && (
+            <Button asChild variant="ghost" size="sm"><Link href={viewer?.instructorStatus ? '/teach/status' : '/teach'}>{t('nav.teach')}</Link></Button>
+          )}
         </nav>
         <Suspense>
           <SearchBox placeholder={t('nav.search')} className="hidden flex-1 sm:block lg:max-w-xl" />

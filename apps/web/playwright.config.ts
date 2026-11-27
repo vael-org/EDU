@@ -25,8 +25,10 @@ export default defineConfig({
   },
   projects: [
     { name: 'sign-in', testMatch: /sign-in\.setup\.ts/, use: phone },
-    { name: 'phone', testMatch: /\.spec\.ts/, testIgnore: /admin-.*\.spec\.ts/, dependencies: ['sign-in'], use: { ...phone, storageState: 'ui-tests/.auth/learner.json' } },
+    { name: 'phone', testMatch: /\.spec\.ts/, testIgnore: /(admin-|lecturer-).*\.spec\.ts/, dependencies: ['sign-in'], use: { ...phone, storageState: 'ui-tests/.auth/learner.json' } },
     { name: 'admin-sign-in', testMatch: /admin\.setup\.ts/, use: desktop },
     { name: 'admin', testMatch: /admin-.*\.spec\.ts/, dependencies: ['admin-sign-in'], use: { ...desktop, storageState: 'ui-tests/.auth/admin.json' } },
+    // Lecturer journeys sign in fresh accounts from ui:fixture; the admin side of a journey uses the stored admin session.
+    { name: 'lecturer', testMatch: /lecturer-.*\.spec\.ts/, dependencies: ['admin-sign-in'], use: desktop },
   ],
 });

@@ -1,5 +1,6 @@
 'use client';
 import { ChevronDown } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import type { UserDto } from '@edu/shared';
@@ -28,8 +29,8 @@ export function UserActions({ user }: { user: UserDto & { status: string } }) {
       <DropdownMenuContent>
         {user.instructorStatus === 'PENDING' && (
           <>
-            <DropdownMenuItem onSelect={() => run('instructor/approve', undefined, 'Instructor approved')}>Approve instructor</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => withReason('instructor/reject', {}, 'Application rejected')}>Reject application</DropdownMenuItem>
+            {/* Decided on the application page, where the whole portfolio is visible. */}
+            <DropdownMenuItem asChild><Link href={`/admin/applications/${user.id}`}>Review application</Link></DropdownMenuItem>
             <DropdownMenuSeparator />
           </>
         )}

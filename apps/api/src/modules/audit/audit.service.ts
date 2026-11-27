@@ -3,7 +3,8 @@ import type { Prisma } from '@prisma/client';
 import { PrismaService, type Tx } from '../../infra/prisma/prisma.service';
 
 export interface AuditEntry {
-  actorId: string;
+  /** null for actions the system takes on its own (e.g. the 4-week application cleanup). */
+  actorId: string | null;
   action: string; // "user.ban", "instructor.approve", …
   targetType: string;
   targetId?: string;

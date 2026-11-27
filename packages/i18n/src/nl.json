@@ -72,6 +72,9 @@
     "NOT_ENROLLED": "Schrijf je in om deze les te openen.",
     "COURSE_NOT_AVAILABLE": "Deze cursus is niet beschikbaar.",
     "INVALID_FILE": "Upload een JPEG-, PNG- of WebP-afbeelding.",
+    "APPLICATION_INCOMPLETE": "Er ontbreken nog verplichte onderdelen in je aanvraag.",
+    "APPLICATION_LOCKED": "Je aanvraag kan nu niet worden gewijzigd.",
+    "APPLICATION_SUBMIT_LIMIT": "Je kunt maximaal 3 keer per dag indienen. Probeer het morgen opnieuw.",
     "QUIZ_ATTEMPTS_EXCEEDED": "Je hebt geen pogingen meer voor deze quiz.",
     "QUIZ_ATTEMPT_DUPLICATE": "Deze poging is al ingeleverd.",
     "COURSE_NOT_READY": "De cursus is nog niet klaar voor beoordeling.",
@@ -96,6 +99,7 @@
     "markAllRead": "Alles als gelezen markeren",
     "search": "Zoek cursussen, onderwerpen of docenten",
     "teach": "Lesgeven op EDU",
+    "teachApplication": "Docentaanvraag",
     "profile": "Profiel en apparaten",
     "messages": "Berichten"
   },

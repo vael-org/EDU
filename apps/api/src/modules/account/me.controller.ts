@@ -7,12 +7,11 @@ import {
   ContactChangeRequestSchema,
   ContactChangeVerifySchema,
   DeleteAccountSchema,
-  InstructorApplicationSchema,
   UpdateCurrentDeviceSchema,
   UpdateProfileSchema,
 } from '@edu/shared';
 import type { z } from 'zod';
-import { Authenticated, AuthUser, CurrentUser, ReqContext, RequestContext, Roles } from '../../common/decorators/auth';
+import { Authenticated, AuthUser, CurrentUser, ReqContext, RequestContext } from '../../common/decorators/auth';
 import { ZBody } from '../../common/decorators/zod';
 import { DevicesService } from '../auth/devices.service';
 import { AccountService, AVATAR_MAX_BYTES } from './account.service';
@@ -84,13 +83,6 @@ export class MeController {
   @ApiOperation({ summary: 'deleteAccount: erases personal data and signs out everywhere' })
   async remove(@CurrentUser() user: AuthUser, @ZBody(DeleteAccountSchema) body: z.output<typeof DeleteAccountSchema>) {
     await this.account.deleteAccount(user.id, body.password);
-  }
-
-  @Post('instructor-application')
-  @Roles('LEARNER')
-  @ApiOperation({ summary: 'Apply to become an instructor (reviewed by an admin)' })
-  apply(@CurrentUser() user: AuthUser, @ZBody(InstructorApplicationSchema) body: z.output<typeof InstructorApplicationSchema>) {
-    return this.account.applyAsInstructor(user.id, body);
   }
 
   // ------------------------------------------------------- manageDevices

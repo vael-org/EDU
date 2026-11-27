@@ -27,7 +27,7 @@ export function SiteFooter() {
         </div>
         <div className="space-y-2 text-sm">
           <p className="font-semibold">EDU</p>
-          <Link href="/studio" className="block text-muted-foreground hover:text-foreground">{t('nav.teach')}</Link>
+          <Link href="/teach" className="block text-muted-foreground hover:text-foreground">{t('nav.teach')}</Link>
           <Link href="/my-learning" className="block text-muted-foreground hover:text-foreground">{t('nav.myLearning')}</Link>
           <Link href="/certificates" className="block text-muted-foreground hover:text-foreground">{t('nav.certificates')}</Link>
         </div>
