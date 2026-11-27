@@ -100,7 +100,7 @@ Open the `exp://<laptop-ip>:8081` address it prints in Expo Go (or scan the QR c
 ## Tests
 
 ```bash
-pnpm test        # unit tests: shared, i18n, API business logic
+pnpm test        # unit tests: shared, i18n, API business logic, mobile app (components, navigation, sign-in state)
 pnpm test:e2e    # API end-to-end against the edu_test database (needs docker compose up)
 pnpm lint
 pnpm typecheck

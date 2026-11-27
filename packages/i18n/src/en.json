@@ -415,5 +415,42 @@
     "you": "You",
     "seen": "Seen",
     "today": "Today"
+  },
+  "app": {
+    "tabs": { "learn": "Learn", "discover": "Discover", "messages": "Messages", "profile": "Profile" },
+    "offline": "No connection. You're seeing the last loaded data.",
+    "retry": "Try again",
+    "soon": { "title": "Coming soon", "body": "This part of the app is being built." },
+    "welcome": {
+      "title": "Learn at your own pace",
+      "body": "Follow courses on your phone and continue on your laptop, right where you left off.",
+      "signIn": "Sign in",
+      "signUp": "Create account"
+    },
+    "profile": {
+      "devices": "Devices",
+      "language": "Language",
+      "signOut": "Sign out",
+      "deleteAccount": "Delete account",
+      "version": "Version {{version}}"
+    },
+    "devices": {
+      "title": "Devices",
+      "intro": "This is where you're signed in. Sign out a device you no longer use, so you can sign in on a new one.",
+      "thisDevice": "this device",
+      "activeNow": "Active now",
+      "signOut": "Sign out",
+      "confirm": "Sign out {{device}}?",
+      "signOutFailed": "Couldn't sign out that device. Try again."
+    },
+    "language": { "title": "Language", "nl": "Nederlands", "en": "English" },
+    "noConnection": {
+      "title": "No connection",
+      "body": "We couldn't load your data. Check your connection and try again."
+    },
+    "serverError": {
+      "title": "Something went wrong",
+      "body": "We couldn't load your data. Try again later, or sign out and back in."
+    }
   }
 }
